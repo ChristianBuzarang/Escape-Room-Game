@@ -239,14 +239,8 @@ def render_sidebar(game: dict, stages: list[str], on_hint, on_restart, max_slots
         tier_used = game["hint_tier"]
         next_tier = min(tier_used + 1, 3)
         with st.container(key="hint_zone"):
-            st.button("Ask for a Hint", on_click=on_hint, disabled=not playing or tier_used >= 3, key="hint_btn")
+            st.button("Ask for a Hint", on_click=on_hint, disabled=not playing or tier_used >= 3, key="hint_btn", use_container_width=True)
         _html(f'<div class="hint-meta">Next: {TIER_NAMES[next_tier] if tier_used < 3 else "No hints left for this lock"} {_pips(tier_used)}</div>')
-
-        st.write("")
-        with st.container(key="restart_zone"):
-            with st.popover("Restart the Room"):
-                _html('<div class="field-guide">Relight every candle and lock the door again? All progress will be lost.</div>')
-                st.button("Yes, start over", on_click=on_restart, key="restart_confirm")
 
         st.write("")
         with st.container(key="guide"):
@@ -259,6 +253,12 @@ def render_sidebar(game: dict, stages: list[str], on_hint, on_restart, max_slots
                 <code>try code 1234</code><br><br>
                 Every action burns one turn. Hints escalate from a nudge to the full answer.
                 </div>""")
+
+        st.write("")
+        with st.container(key="restart_zone"):
+            with st.popover("Restart the Room", use_container_width=True):
+                _html('<div class="field-guide">Relight every candle and lock the door again? All progress will be lost.</div>')
+                st.button("Yes, start over", on_click=on_restart, key="restart_confirm", use_container_width=True)
 
 
 CLUE_KINDS = {  # kind -> (stamp label, icon)
