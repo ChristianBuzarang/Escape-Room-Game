@@ -36,7 +36,7 @@ _NOISE = (
 
 CSS = """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Lancelot&family=Milonga&family=Pinyon+Script&family=Smythe&family=Special+Elite&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Cinzel:wght@600&family=Lancelot&family=Milonga&family=Pinyon+Script&family=Smythe&family=Special+Elite&display=swap');
 
 :root{
   --ink:#0f0a07;
@@ -223,11 +223,18 @@ html, body, .stApp, .stMarkdown, p, li{font-family:var(--f-body);}
   flex-direction:row-reverse;
   background:linear-gradient(160deg, #3b2418, #24150d);
   border:1px dashed rgba(201,162,74,.55);
-  padding:.8rem 1.1rem;
+  padding:.95rem 1.15rem !important;
   border-radius:14px 4px 14px 14px;
   margin-left:16%;
   box-shadow:0 8px 22px rgba(0,0,0,.5);
   animation:rise .35s ease-out both;
+}
+[data-testid="stChatMessage"]:has(.msg-player) [data-testid="stChatMessageContent"],
+[data-testid="stChatMessage"]:has(.msg-player) [data-testid="stVerticalBlock"],
+[data-testid="stChatMessage"]:has(.msg-player) [data-testid="stElementContainer"],
+[data-testid="stChatMessage"]:has(.msg-player) [data-testid="stMarkdown"],
+[data-testid="stChatMessage"]:has(.msg-player) [data-testid="stMarkdownContainer"]{
+  padding:0 !important; margin:0 !important; gap:0 !important;
 }
 [data-testid="stChatMessage"]:has(.msg-player)::before{ /* red pin from the corkboard reference */
   content:""; position:absolute; top:-6px; left:18px; width:13px; height:13px; border-radius:50%;
@@ -258,8 +265,8 @@ html, body, .stApp, .stMarkdown, p, li{font-family:var(--f-body);}
 .msg-gm .msg-body p:first-child::first-letter{
   font-family:var(--f-display); font-size:2.6em; float:left; line-height:.85; padding:0 .18em 0 .02em; margin-top:-.1em; color:var(--wax);
 }
-.msg-player .msg-tag{color:var(--brass); justify-content:flex-end;}
-.msg-player .msg-body{font-family:var(--f-type); font-size:1.02rem; color:var(--parchment); text-align:right; letter-spacing:.02em;}
+.msg-player .msg-tag{color:var(--brass); justify-content:flex-end; line-height:1.15; margin-bottom:.2rem;}
+.msg-player .msg-body{font-family:var(--f-type); font-size:1.02rem; line-height:1.35; color:var(--parchment); text-align:right; letter-spacing:.02em; padding-bottom:.1rem;}
 .msg-player .msg-body::before{content:"› "; color:var(--amber);}
 
 /* unlock chips inside GM messages */
@@ -339,10 +346,10 @@ html, body, .stApp, .stMarkdown, p, li{font-family:var(--f-body);}
 .lo-smoke path{stroke:rgba(205,195,175,.55); stroke-width:3; stroke-linecap:round; stroke-dasharray:420; stroke-dashoffset:0; filter:blur(2.5px);}
 .lo-smoke .w2{stroke:rgba(205,195,175,.3); stroke-width:5;}
 
-.lo-msg{text-align:center; max-width:520px; color:var(--muted);}
+.lo-msg{text-align:center; max-width:min(760px, 92vw); color:var(--muted);}
 .lo-stamp{display:inline-block; font-family:var(--f-type); font-size:1.3rem; letter-spacing:.32em; color:var(--wax-hi);
   padding:.25rem .8rem .2rem 1.1rem; border:3px double currentColor; border-radius:4px; transform:rotate(-6deg); opacity:.8;}
-.lo-msg h2{font-family:var(--f-display); font-weight:400; font-size:clamp(2.4rem,6vw,3.6rem); line-height:1.15; margin:.9rem 0 .4rem;
+.lo-msg h2{font-family:var(--f-display); font-weight:400; font-size:clamp(1.7rem,6vw,3.4rem); line-height:1.15; white-space:nowrap; margin:.9rem 0 .4rem;
   color:#e9d9b8; text-shadow:0 0 18px rgba(255,140,60,.35), 0 0 2px rgba(255,180,100,.4);}
 .lo-msg p{font-family:var(--f-body); font-style:italic; font-size:1.2rem; margin:0; color:#a8936c;}
 
@@ -434,7 +441,7 @@ html, body, .stApp, .stMarkdown, p, li{font-family:var(--f-body);}
 }
 .st-key-quick_actions .stButton > button p{font-family:var(--f-type); font-size:.85rem;}
 .st-key-quick_actions .stButton > button:hover{border-color:var(--brass-hi); color:var(--brass-hi);}
-.qa-label{font-family:var(--f-label); color:var(--muted); font-size:.85rem; letter-spacing:.06em; margin-bottom:-.3rem;}
+.qa-label{font-family:var(--f-label); color:var(--muted); font-size:.85rem; letter-spacing:.06em; margin-bottom:.45rem;}
 
 /* ───────────────────────── Chat input ───────────────────────── */
 [data-testid="stBottom"] > div, [data-testid="stBottomBlockContainer"]{background:linear-gradient(180deg, transparent, rgba(10,6,5,.92) 40%);}
@@ -463,7 +470,7 @@ html, body, .stApp, .stMarkdown, p, li{font-family:var(--f-body);}
 [data-testid="stSidebar"] .block-container, [data-testid="stSidebarContent"]{position:relative; z-index:1;}
 
 .kit-head{text-align:center; margin:-.6rem 0 1rem;}
-.kit-head .t{font-family:var(--f-ui); font-size:2.05rem; letter-spacing:.04em; color:var(--brass-hi); line-height:1.1; text-shadow:0 0 14px rgba(240,213,138,.25);}
+.kit-head .t{font-family:'Cinzel', Georgia, serif; font-weight:600; font-size:1.48rem; letter-spacing:.06em; color:var(--brass-hi); line-height:1.15; text-shadow:0 0 14px rgba(240,213,138,.25);}
 .kit-head .s{font-family:var(--f-type); font-size:.7rem; letter-spacing:.25em; color:var(--muted); text-transform:uppercase;}
 .kit-rule{height:12px; margin:.9rem 0; background:
   radial-gradient(circle, var(--brass) 2.5px, transparent 3px) center/12px 12px no-repeat,
@@ -486,7 +493,7 @@ html, body, .stApp, .stMarkdown, p, li{font-family:var(--f-body);}
   animation:gutter 1.1s ease-in-out infinite;
 }
 @keyframes gutter{0%,100%{box-shadow:0 0 6px rgba(196,65,47,.5)}50%{box-shadow:0 0 16px rgba(255,120,80,.95)}}
-.turn-warn{font-family:var(--f-hand); font-size:1.2rem; color:#ff9a7a; margin-top:-.2rem;}
+.turn-warn{font-family:var(--f-body); font-style:italic; font-size:1.08rem; line-height:1.3; color:#ff9a7a; margin-top:.15rem;}
 .turn-flame{display:inline-block; animation:flame 1.6s ease-in-out infinite; transform-origin:50% 90%;}
 @keyframes flame{0%,100%{transform:rotate(-3deg) scaleY(1)}50%{transform:rotate(3deg) scaleY(1.08)}}
 
@@ -528,15 +535,22 @@ html, body, .stApp, .stMarkdown, p, li{font-family:var(--f-body);}
 .notebook .entry .no{font-family:var(--f-type); font-size:.7rem; color:var(--wax); margin-right:.3rem;}
 .notebook .empty{font-family:var(--f-hand); font-size:1.2rem; line-height:28px; color:#8a7350;}
 
-.hint-meta{font-family:var(--f-label); font-size:.82rem; color:var(--muted); text-align:center; margin:.35rem 0 0; display:flex; justify-content:center; gap:.45rem; align-items:center;}
+.hint-meta{font-family:var(--f-label); font-size:.82rem; color:var(--muted); text-align:left; margin:.35rem 0 0; display:flex; justify-content:flex-start; gap:.45rem; align-items:center;}
 .hint-meta .pip{border-color:var(--brass);}
 .hint-meta .pip.on{background:var(--brass);}
+
+[data-testid="stSidebar"] .st-key-hint_zone [data-testid="stElementContainer"],
+[data-testid="stSidebar"] .st-key-hint_zone .stButton,
+[data-testid="stSidebar"] .st-key-restart_zone [data-testid="stElementContainer"],
+[data-testid="stSidebar"] .st-key-restart_zone [data-testid="stPopover"],
+[data-testid="stSidebar"] .st-key-restart_zone [data-testid="stPopover"] > div,
+[data-testid="stSidebar"] .st-key-restart_zone [data-testid="stPopover"] > div > div{width:100%;}
 
 .st-key-restart_zone .stButton > button, .st-key-restart_zone [data-testid="stPopover"] button{
   background:linear-gradient(180deg,#4a2b1c,#2a170e); color:var(--parchment); border-color:rgba(201,162,74,.45);
   box-shadow:0 3px 0 #120a07, 0 6px 14px rgba(0,0,0,.45);
 }
-.field-guide{font-family:var(--f-body); font-size:1rem; color:var(--muted); line-height:1.5;}
+.field-guide{font-family:var(--f-body); font-size:1rem; color:var(--muted); line-height:1.5; padding-bottom:.85rem;}
 .field-guide code{font-family:var(--f-type); background:rgba(201,162,74,.12); color:var(--brass-hi); padding:0 .3rem; border-radius:3px;}
 [data-testid="stSidebar"] .st-key-guide [data-testid="stExpander"] details{background:rgba(0,0,0,.25); border-color:rgba(201,162,74,.25); box-shadow:none;}
 [data-testid="stSidebar"] .st-key-guide [data-testid="stExpander"] summary p{color:var(--muted);}
@@ -647,7 +661,7 @@ ICON_CSS = "<style>" + """
 [data-testid="stSidebar"] .st-key-clues_box [data-testid="stExpander"] summary svg{color:var(--brass); fill:var(--brass);}
 [data-testid="stSidebar"] .st-key-clues_box [data-testid="stExpander"] summary:hover p{color:var(--brass-hi);}
 
-.casefile{padding:0 .1rem .35rem;}
+.casefile{padding:0 .1rem 1.1rem;}
 .case-sub{display:flex; justify-content:space-between; font-family:var(--f-type); font-size:.62rem; letter-spacing:.16em;
   text-transform:uppercase; color:var(--muted); border-bottom:1px dashed rgba(201,162,74,.3); padding-bottom:.4rem; margin:-.3rem 0 .2rem;}
 
