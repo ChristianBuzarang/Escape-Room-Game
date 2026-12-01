@@ -1,0 +1,14 @@
+[theme]
+base = "dark"
+primaryColor = "#C9A24A"              # brass
+backgroundColor = "#140D09"           # ink-dark mahogany
+secondaryBackgroundColor = "#2B1810"  # mahogany (sidebar, widgets)
+textColor = "#EFE3C8"                 # candlelit parchment
+font = "serif"
+
+[client]
+toolbarMode = "minimal"
+
+[server]
+headless = true
+baseUrlPath = "escape-room"
