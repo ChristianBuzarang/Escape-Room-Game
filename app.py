@@ -2,7 +2,7 @@ from pathlib import Path
 
 import streamlit as st
 
-import engine_stub as engine
+import engine_adapter as engine
 from ui.components import (
     render_end_banner,
     render_header,
@@ -25,7 +25,7 @@ inject_css()
 # ───────────────────────── state ─────────────────────────
 def reset_game() -> None:
     st.session_state.game = engine.new_game()
-    st.session_state.messages = [engine.intro_message()]
+    st.session_state.messages = [engine.intro_message(st.session_state.game)]
     st.session_state.lights_out_played = False  # lights-out animation plays once per defeat
 
 

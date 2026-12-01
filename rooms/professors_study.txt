@@ -1,0 +1,46 @@
+ESCAPE ROOM TEMPLATE (anything above the first label is ignored)
+Rules: every puzzle starts with "PUZZLE ID:". Labels must be at the start of a line.
+SOLUTION can list several accepted answers separated by "|".
+REQUIRES lists puzzle IDs that must be solved first, or "none".
+Add the line "FINAL: yes" inside the one puzzle that lets the player escape.
+You can write this in Word/Google Docs and export it as a PDF.
+
+ROOM NAME: The Professor's Study
+
+INTRO: The door slams shut behind you and the lock clicks. You are trapped in the dusty study of Professor Ashgrove, who vanished years ago. Candlelight flickers over towering bookshelves, a heavy oak desk, and three framed paintings. Somewhere in this room is the key to the exit.
+
+PUZZLE ID: p1
+TITLE: The Bookshelf Code
+DESCRIPTION: A tall bookshelf holds dozens of books, but four have bright red spines and are shelved in a strange order: "Mirrors of Time", "Oceans Unseen", "Orchard Tales", and "Nightfall". Nearby, the oak desk has a locked drawer with a dial of four letters.
+SOLUTION: MOON
+REQUIRES: none
+REWARD: Brass Key
+SUCCESS: The dial clicks and the drawer slides open. Inside are a small brass key and a torn piece of map.
+HINT 1: Why would only four books have red spines? Look at them closely.
+HINT 2: The first letter of each red book's title might mean something, read in shelf order.
+HINT 3: The first letters spell MOON. Enter MOON on the drawer dial.
+WRONG: The dial spins but the drawer will not budge. Whatever the code is, that is not it.
+
+PUZZLE ID: p2
+TITLE: The Hidden Safe
+DESCRIPTION: Three paintings hang on the wall: a lighthouse on a cliff, a snowy mountain, and a sailing ship. The torn map shows a small X drawn beside a tall tower overlooking the sea. One painting hides a wall safe.
+SOLUTION: lighthouse | the lighthouse painting
+REQUIRES: p1
+SUCCESS: The lighthouse painting swings aside like a door, revealing a steel wall safe with a three-digit dial.
+HINT 1: The map shows a tower by the sea. Does any painting match?
+HINT 2: Only one painting has a tall tower overlooking water.
+HINT 3: The painting hiding the safe is the lighthouse.
+WRONG: You lift that painting and find only bare wall behind it.
+
+PUZZLE ID: p3
+TITLE: The Frozen Clock
+DESCRIPTION: The wall safe has a three-digit dial. On the mantel, an old clock has stopped. Its hands are frozen showing a quarter past four. Tucked in the desk drawer, a note in the Professor's handwriting reads: "Time stopped the moment I found the truth."
+SOLUTION: 415 | 4:15 | 4 15
+REQUIRES: p2
+FINAL: yes
+REWARD: Exit Door Key
+SUCCESS: The safe opens with a heavy clunk. Inside lies a large iron key engraved with the word EXIT.
+HINT 1: The note mentions time stopping. Is anything in the room literally stopped?
+HINT 2: Look at the clock on the mantel. What time does it show?
+HINT 3: The clock shows 4:15, so the code is 415.
+WRONG: The safe's dial rattles but stays firmly locked.

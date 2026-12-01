@@ -1,1 +1,5 @@
 streamlit>=1.42
+chromadb
+pypdf
+openai
+python-dotenv
