@@ -82,7 +82,7 @@ def new_game(room_file=None) -> dict:
 
 def intro_message(game) -> dict:
     # Taken straight from the room file (no AI call), so the page loads instantly.
-    return {"role": "gm", "text": game["_room"].intro, "turn": None}
+    return {"role": "gm", "text": game["_room"].intro, "turn": None, "event": "start"}
 
 
 def take_action(game: dict, text: str) -> dict:
@@ -106,15 +106,28 @@ def take_action(game: dict, text: str) -> dict:
         unlocks.append({"kind": "clue", "label": puzzle.title or puzzle.id})
 
     _sync(game)
-    return {"role": "gm", "text": reply, "turn": game["turn"], "unlocks": unlocks, "hint_tier": None}
+    return {
+        "role": "gm",
+        "text": reply,
+        "turn": game["turn"],
+        "unlocks": unlocks,
+        "hint_tier": None,
+        "event": result.get("event", "explore"),
+    }
 
 
 def get_hint(game: dict) -> dict:
     result = game["_engine"].request_hint()
     reply = _narrate(game, result, "(asks the Game Master for a hint)")
     _sync(game)
-    return {"role": "gm", "text": reply, "turn": game["turn"], "unlocks": [],
-            "hint_tier": result.get("hint_level")}
+    return {
+        "role": "gm",
+        "text": reply,
+        "turn": game["turn"],
+        "unlocks": [],
+        "hint_tier": result.get("hint_level"),
+        "event": result.get("event", "hint"),
+    }
 
 
 # ---------------------------------------------------------------- internals

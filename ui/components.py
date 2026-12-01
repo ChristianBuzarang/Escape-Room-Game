@@ -173,6 +173,68 @@ def render_lights_out(animate: bool = True) -> None:
     </div>""")
 
 
+_MOTE_SPECS = [
+    (8, 3, 13, 0, 22, 0.45),
+    (16, 4, 16, 2, -26, 0.38),
+    (25, 2.5, 11, 4, 18, 0.50),
+    (34, 3.5, 15, 1, -20, 0.35),
+    (43, 4.5, 18, 5, 30, 0.42),
+    (52, 3, 12, 3, -24, 0.48),
+    (61, 2.5, 14, 6, 20, 0.40),
+    (70, 4, 17, 2.5, -28, 0.36),
+    (79, 3, 13, 4.5, 24, 0.46),
+    (88, 3.5, 15, 1.5, -18, 0.42),
+    (94, 2.5, 12, 3.5, 16, 0.38),
+]
+
+
+def render_ambient_layer(low_turns: bool, status: str) -> None:
+    """Floating dust motes in candlelight, plus pulsing urgency vignette when turns are low."""
+    if status == "lost":
+        return
+    motes = "".join(
+        f'<span class="er-mote" style="--x:{x}%;--sz:{sz}px;--dur:{dur}s;--del:-{d}s;--drift:{dr}px;--op:{op}"></span>'
+        for x, sz, dur, d, dr, op in _MOTE_SPECS
+    )
+    urgency = '<div class="er-urgency-vignette"></div>' if (low_turns and status == "playing") else ""
+    _html(f'<div class="er-motes" aria-hidden="true">{motes}</div>{urgency}')
+
+
+def render_situation_fx(event: str | None) -> None:
+    """Trigger a non-blocking visual animation matching the current game event."""
+    if not event:
+        return
+    if event == "puzzle_solved":
+        _html(f"""
+        <div class="sit-fx sit-solved" aria-hidden="true">
+          <div class="sit-flash"></div>
+          <div class="sit-toast">{icon("lock_open")}<span>Lock Unlatched!</span></div>
+        </div>""")
+    elif event == "wrong_attempt":
+        _html(f"""
+        <div class="sit-fx sit-wrong" aria-hidden="true">
+          <div class="sit-flash"></div>
+          <div class="sit-toast">{icon("lock")}<span>The Mechanism Holds Fast</span></div>
+        </div>""")
+    elif event == "hint":
+        _html(f"""
+        <div class="sit-fx sit-hint" aria-hidden="true">
+          <div class="sit-flash"></div>
+          <div class="sit-toast">{icon("candle")}<span>A Whisper in the Candlelight…</span></div>
+        </div>""")
+    elif event == "explore":
+        _html("""
+        <div class="sit-fx sit-explore" aria-hidden="true">
+          <div class="sit-flash"></div>
+        </div>""")
+
+
+def render_victory_fx(animate: bool = True) -> None:
+    """Moonlight & dawn beam streaming through the opened study door."""
+    cls = "win-fx" if animate else "win-fx settled"
+    _html(f'<div class="{cls}" aria-hidden="true"><div class="win-beam"></div></div>')
+
+
 # ───────────────────────── sidebar ─────────────────────────
 def render_sidebar(game: dict, stages: list[str], on_hint, on_restart, max_slots: int = 6) -> None:
     with st.sidebar:
@@ -253,6 +315,24 @@ def render_sidebar(game: dict, stages: list[str], on_hint, on_restart, max_slots
                 <code>try code 1234</code><br><br>
                 Every action burns one turn. Hints escalate from a nudge to the full answer.
                 </div>""")
+
+        st.write("")
+        with st.container(key="audio_zone"):
+            with st.expander("Atmosphere & Audio", expanded=False):
+                music_on = st.session_state.get("audio_music", True)
+                amb_on = st.session_state.get("audio_ambience", True)
+                active = (music_on or amb_on) and game["status"] != "lost"
+                label = "Moonlight Sonata · Hearth" if (music_on and amb_on) else ("Moonlight Sonata" if music_on else ("Study Hearth" if amb_on else "Muted"))
+                _html(
+                    f'<div class="audio-pill{" on" if active else ""}">'
+                    f'<span>{label}</span>'
+                    f'<span class="eq-bars"><span></span><span></span><span></span></span>'
+                    f'</div>'
+                )
+                st.toggle("Background Music", value=True, key="audio_music")
+                st.toggle("Fireplace Ambience", value=True, key="audio_ambience")
+                st.toggle("Sound Effects", value=True, key="audio_sfx")
+                st.slider("Volume", min_value=0.0, max_value=1.0, value=0.65, step=0.05, key="audio_volume")
 
         st.write("")
         with st.container(key="restart_zone"):
