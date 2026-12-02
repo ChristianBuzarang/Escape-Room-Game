@@ -22,7 +22,11 @@ from vector_store import build_store
 load_dotenv()
 
 ROOT = Path(__file__).parent
-ROOM_FILE = os.getenv("ROOM_FILE", str(ROOT / "rooms" / "professors_study.txt"))
+ROOMS = [
+    {"label": "Professor's Study (Easy)", "path": str(ROOT / "rooms" / "professors_study.txt")},
+    {"label": "Captain's Cabin (Hard)", "path": str(ROOT / "rooms" / "captains_cabin.txt")},
+]
+ROOM_FILE = os.getenv("ROOM_FILE", ROOMS[0]["path"])
 MAX_TURNS = int(os.getenv("MAX_TURNS", "20"))
 
 
@@ -48,6 +52,14 @@ def _store(path):
 
 STAGES = [p.title or p.id for p in _room(ROOM_FILE).puzzles]
 ROOM_NAME = _room(ROOM_FILE).name  # used by the UI to pick the room's look and sound pack
+
+
+def room_stages(room_file=None) -> list[str]:
+    return [p.title or p.id for p in _room(room_file or ROOM_FILE).puzzles]
+
+
+def room_name(room_file=None) -> str:
+    return _room(room_file or ROOM_FILE).name
 
 _ICON_RULES = [("key", "key"), ("match", "matchbox"), ("bookmark", "bookmark"),
                ("map", "scroll"), ("note", "scroll"), ("scroll", "scroll")]
@@ -151,6 +163,7 @@ def _sync(game):
         game["clues"].append({"title": p.title or p.id, "text": p.success, "kind": "evidence",
                               "source": p.title or p.id, "turn": game["_solved_turn"].get(pid, 0)})
     game["clue_total"] = len(room.puzzles)
+    game["quick_actions"] = list(room.quick_actions)
 
     current = engine.current_puzzle_id()
     game["hint_tier"] = engine.hints_used.get(current, 0) if current else 0

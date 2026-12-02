@@ -14,7 +14,7 @@ from ui.components import (
 )
 from ui.effects import inject_effects, lights_out_plan, plan_for_turn
 from ui.styles import inject_css
-from ui.themes import theme_for
+from ui.themes import ROOM_NOUN, theme_for
 
 st.set_page_config(
     page_title="Escape Room",
@@ -27,20 +27,30 @@ st.set_page_config(
 # The choice is remembered in the URL (?theme=dark) so a browser refresh keeps it.
 if "dark_mode" not in st.session_state:
     st.session_state.dark_mode = st.query_params.get("theme", "light") == "dark"
+if "selected_room" not in st.session_state:
+    st.session_state.selected_room = engine.ROOM_FILE
+
+selected_room = st.session_state.selected_room
 # Each room has its own look + sound pack ("study", "ship"), picked from the room's name.
-THEME = theme_for(engine.ROOM_FILE, engine.ROOM_NAME)
+THEME = theme_for(selected_room, engine.room_name(selected_room))
+STAGES = engine.room_stages(selected_room)
 inject_css(dark=st.session_state.dark_mode, theme=THEME)
 
 
 # ───────────────────────── state ─────────────────────────
 def reset_game() -> None:
-    st.session_state.game = engine.new_game()
+    st.session_state.game = engine.new_game(room_file=st.session_state.selected_room)
     st.session_state.messages = [engine.intro_message(st.session_state.game)]
     st.session_state.lights_out_played = False  # lights-out animation plays once per defeat
     st.session_state.game_no = st.session_state.get("game_no", 0) + 1
     st.session_state.fx_done = set()  # message indexes whose sounds/typewriter already played
     st.session_state.start_ts = time.time()  # for the win-screen stats
     st.session_state.end_ts = None
+
+
+def on_room_change() -> None:
+    st.session_state.selected_room = st.session_state.room_select
+    reset_game()
 
 
 if "game" not in st.session_state:
@@ -66,7 +76,7 @@ def request_hint() -> None:
 
 # Read the chat input first so the sidebar and feed render the updated state on this same run.
 prompt = st.chat_input(
-    "What do you do?  e.g. examine the desk, try code 1234…",
+    "What do you want to do?",
     disabled=game["status"] != "playing",
 )
 if prompt:
@@ -78,8 +88,16 @@ if prompt:
 
 
 # ───────────────────────── layout ─────────────────────────
-render_sidebar(game, engine.STAGES, on_hint=request_hint, on_restart=reset_game)
-render_header(engine.STAGES, game["stage"], just_solved=game.get("just_solved", False))
+render_sidebar(
+    game,
+    STAGES,
+    on_hint=request_hint,
+    on_restart=reset_game,
+    rooms=engine.ROOMS,
+    selected_room=selected_room,
+    on_room_change=on_room_change,
+)
+render_header(STAGES, game["stage"], just_solved=game.get("just_solved", False))
 
 # Effects for the newest Game Master message: sounds + typewriter text. Each message is
 # animated once (tracked in fx_done) so later reruns, e.g. opening the sidebar, stay quiet.
@@ -97,7 +115,8 @@ for i, msg in enumerate(messages):
 
 if game["status"] == "playing":
     if len(st.session_state.messages) <= 2:
-        render_quick_actions(["Look around", "Examine the desk", "Inspect the door"], on_pick=submit_action)
+        quick = game.get("quick_actions") or ["Look around", "Examine the desk", "Inspect the door"]
+        render_quick_actions(quick, on_pick=submit_action)
 elif game["status"] == "lost":
     # Full-screen "lights out": animates only on the first render after defeat,
     # later reruns (e.g. opening the sidebar) show the settled dark state.
@@ -122,6 +141,6 @@ else:
     render_end_banner(game["status"], game["turns_left"], delay_ms=banner_delay, stats=stats, theme=THEME)
     _, mid, _ = st.columns([1, 2, 1])
     with mid.container(key="replay_zone"):
-        st.button("Enter the study again", on_click=reset_game, key="replay")
+        st.button(f"Enter the {ROOM_NOUN.get(THEME, 'study')} again", on_click=reset_game, key="replay")
 
 inject_effects(plan)  # last, so the message it animates is already on the page

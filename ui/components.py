@@ -245,13 +245,41 @@ def _sync_theme() -> None:
     st.query_params["theme"] = "dark" if st.session_state.get("dark_mode") else "light"
 
 
-def render_sidebar(game: dict, stages: list[str], on_hint, on_restart, max_slots: int = 6) -> None:
+def render_sidebar(
+    game: dict,
+    stages: list[str],
+    on_hint,
+    on_restart,
+    max_slots: int = 6,
+    rooms: list[dict] | None = None,
+    selected_room: str | None = None,
+    on_room_change=None,
+) -> None:
     with st.sidebar:
         _html("""
         <div class="kit-head">
           <div class="s">Property of the Investigator</div>
           <div class="t">Investigator’s Kit</div>
         </div>""")
+
+        if rooms:
+            labels = {r["path"]: r["label"] for r in rooms}
+            options = [r["path"] for r in rooms]
+            if selected_room and selected_room not in labels:
+                options.insert(0, selected_room)
+                labels[selected_room] = game.get("room") or "Custom Room"
+            idx = options.index(selected_room) if selected_room in options else 0
+            with st.container(key="room_picker"):
+                st.selectbox(
+                    "Room",
+                    options=options,
+                    index=idx,
+                    format_func=lambda p: labels.get(p, p),
+                    key="room_select",
+                    on_change=on_room_change,
+                    label_visibility="collapsed",
+                )
+            _html('<div class="kit-rule"></div>')
 
         # Turns remaining
         left, total = game["turns_left"], game["max_turns"]

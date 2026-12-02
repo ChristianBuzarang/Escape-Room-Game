@@ -112,14 +112,14 @@ html, body, .stApp, .stMarkdown, p, li{font-family:var(--f-body);}
 .ls-kicker::before,.ls-kicker::after{content:""; width:38px; height:1px; background:linear-gradient(90deg,transparent,var(--brass));}
 .ls-kicker::after{transform:scaleX(-1);}
 .stApp .ls-header h1.ls-title{
-  font-family:var(--f-display) !important; font-weight:400; font-size:clamp(3.2rem, 8.5vw, 5.4rem);
+  font-family:var(--f-display) !important; font-weight:400; font-size:clamp(3.8rem, 10vw, 6.4rem);
   line-height:1.15; padding:.05em .18em; margin:.25rem 0 0; letter-spacing:.01em;
   background:linear-gradient(180deg, #fff3d1 0%, var(--brass-hi) 45%, var(--brass) 100%);
   -webkit-background-clip:text; background-clip:text; color:transparent;
   filter:drop-shadow(0 0 18px rgba(240,213,138,.28)) drop-shadow(0 2px 0 rgba(0,0,0,.6));
 }
 .ls-title .amp{font-style:italic; font-size:.7em;}
-.ls-swash{display:block; margin:-.2rem auto 0; width:min(420px,80%); height:34px; overflow:visible;}
+.ls-swash{display:block; margin:-.2rem auto 0; width:min(480px,88%); height:38px; overflow:visible;}
 .ls-sub{font-family:var(--f-body); font-style:italic; font-size:1.2rem; color:var(--muted); margin:.1rem 0 1.2rem;}
 .ls-emblem{
   position:absolute; right:0; top:0; width:54px; height:54px; border-radius:50%;
@@ -471,11 +471,13 @@ html, body, .stApp, .stMarkdown, p, li{font-family:var(--f-body);}
 [data-testid="stChatInput"]{
   background:linear-gradient(180deg,#2c1a11,#1a0f0a) !important;
   border:1px solid var(--brass) !important; border-radius:10px !important;
+  padding:.35rem .5rem !important;
   box-shadow:0 0 0 3px rgba(201,162,74,.12), 0 10px 26px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.05);
 }
 [data-testid="stChatInput"] > div{background:transparent !important; border:none !important;}
 [data-testid="stChatInput"] textarea{
-  font-family:var(--f-type) !important; font-size:1.02rem !important; color:var(--parchment) !important; caret-color:var(--amber);
+  font-family:var(--f-type) !important; font-size:1.1rem !important; min-height:3.2rem !important;
+  padding:.65rem .75rem !important; color:var(--parchment) !important; caret-color:var(--amber);
 }
 [data-testid="stChatInput"] textarea::placeholder{color:#8f7a55 !important; font-style:normal;}
 [data-testid="stChatInput"] button{background:var(--brass) !important; border-radius:6px !important;}
@@ -500,6 +502,12 @@ html, body, .stApp, .stMarkdown, p, li{font-family:var(--f-body);}
   linear-gradient(90deg, transparent, var(--brass-lo) 20%, var(--brass-lo) 80%, transparent) center/100% 1px no-repeat;}
 .kit-label{font-family:var(--f-label); font-size:1.02rem; color:var(--parchment); letter-spacing:.05em; display:flex; justify-content:space-between; align-items:baseline; margin-bottom:.35rem;}
 .kit-label .v{font-family:var(--f-type); font-size:.85rem; color:var(--brass-hi);}
+.st-key-room_picker [data-baseweb="select"] > div{
+  background:linear-gradient(180deg,#321d12,#1c100a) !important;
+  border:1px solid rgba(201,162,74,.55) !important; border-radius:8px !important;
+  color:var(--parchment) !important; font-family:var(--f-ui) !important; font-size:1.05rem !important;
+}
+.st-key-room_picker [data-baseweb="select"] svg{fill:var(--brass-hi) !important;}
 
 /* Turns meter */
 .st-key-turns_ok [data-testid="stProgress"] [role="progressbar"] > div,
