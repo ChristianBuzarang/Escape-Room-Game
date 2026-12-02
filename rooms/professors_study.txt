@@ -3,11 +3,14 @@ Rules: every puzzle starts with "PUZZLE ID:". Labels must be at the start of a l
 SOLUTION can list several accepted answers separated by "|".
 REQUIRES lists puzzle IDs that must be solved first, or "none".
 Add the line "FINAL: yes" inside the one puzzle that lets the player escape.
+QUICK ACTIONS (optional) are up to 4 buttons shown at the start, separated by "|".
 You can write this in Word/Google Docs and export it as a PDF.
 
 ROOM NAME: The Professor's Study
 
 INTRO: The door slams shut behind you and the lock clicks. You are trapped in the dusty study of Professor Ashgrove, who vanished years ago. Candlelight flickers over towering bookshelves, a heavy oak desk, and three framed paintings. Somewhere in this room is the key to the exit.
+
+QUICK ACTIONS: Look around | Examine the bookshelf | Check the oak desk
 
 PUZZLE ID: p1
 TITLE: The Bookshelf Code

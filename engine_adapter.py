@@ -1,4 +1,4 @@
-"""Drop-in replacement for engine_stub.py.
+"""The real game backend for the UI.
 
 Exposes exactly what the UI expects (STAGES, new_game, intro_message, take_action,
 get_hint) but runs on the real backend: room file -> RAG -> game engine -> AI narration.
@@ -47,6 +47,7 @@ def _store(path):
 
 
 STAGES = [p.title or p.id for p in _room(ROOM_FILE).puzzles]
+ROOM_NAME = _room(ROOM_FILE).name  # used by the UI to pick the room's look and sound pack
 
 _ICON_RULES = [("key", "key"), ("match", "matchbox"), ("bookmark", "bookmark"),
                ("map", "scroll"), ("note", "scroll"), ("scroll", "scroll")]
@@ -74,7 +75,7 @@ def new_game(room_file=None) -> dict:
     engine.focus = engine.available()[0]
     game = {
         "_engine": engine, "_gm": GameMaster(), "_room": room, "_solved_turn": {},
-        "turn": 0, "new_item": None,
+        "turn": 0, "new_item": None, "just_solved": False,
     }
     _sync(game)
     return game
@@ -82,7 +83,7 @@ def new_game(room_file=None) -> dict:
 
 def intro_message(game) -> dict:
     # Taken straight from the room file (no AI call), so the page loads instantly.
-    return {"role": "gm", "text": game["_room"].intro, "turn": None, "event": "start"}
+    return {"role": "gm", "text": game["_room"].intro, "turn": None}
 
 
 def take_action(game: dict, text: str) -> dict:
@@ -105,29 +106,19 @@ def take_action(game: dict, text: str) -> dict:
             game["new_item"] = puzzle.reward
         unlocks.append({"kind": "clue", "label": puzzle.title or puzzle.id})
 
+    game["just_solved"] = bool(unlocks)  # lets the UI animate the lock that just opened
     _sync(game)
-    return {
-        "role": "gm",
-        "text": reply,
-        "turn": game["turn"],
-        "unlocks": unlocks,
-        "hint_tier": None,
-        "event": result.get("event", "explore"),
-    }
+    return {"role": "gm", "text": reply, "turn": game["turn"], "unlocks": unlocks, "hint_tier": None,
+            "event": result["event"]}
 
 
 def get_hint(game: dict) -> dict:
     result = game["_engine"].request_hint()
     reply = _narrate(game, result, "(asks the Game Master for a hint)")
+    game["just_solved"] = False
     _sync(game)
-    return {
-        "role": "gm",
-        "text": reply,
-        "turn": game["turn"],
-        "unlocks": [],
-        "hint_tier": result.get("hint_level"),
-        "event": result.get("event", "hint"),
-    }
+    return {"role": "gm", "text": reply, "turn": game["turn"], "unlocks": [],
+            "hint_tier": result.get("hint_level"), "event": "hint"}
 
 
 # ---------------------------------------------------------------- internals

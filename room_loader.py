@@ -10,7 +10,7 @@ from pathlib import Path
 from pypdf import PdfReader
 
 LABELS = [
-    "ROOM NAME", "INTRO", "PUZZLE ID", "TITLE", "DESCRIPTION", "SOLUTION",
+    "ROOM NAME", "INTRO", "QUICK ACTIONS", "PUZZLE ID", "TITLE", "DESCRIPTION", "SOLUTION",
     "REQUIRES", "REWARD", "SUCCESS", "HINT 1", "HINT 2", "HINT 3",
     "WRONG", "FINAL",
 ]
@@ -43,6 +43,7 @@ class Puzzle:
 class Room:
     name: str = ""
     intro: str = ""
+    quick_actions: list = field(default_factory=list)  # buttons shown at the start of a game
     puzzles: list = field(default_factory=list)
 
     def get(self, puzzle_id):
@@ -93,6 +94,8 @@ def parse_room(text):
             room.name = value
         elif label == "INTRO":
             room.intro = value
+        elif label == "QUICK ACTIONS":
+            room.quick_actions = [a.strip() for a in value.split("|") if a.strip()][:4]
         elif label == "PUZZLE ID":
             current = Puzzle(id=value)
             room.puzzles.append(current)
@@ -161,3 +164,51 @@ def _validate(room):
 
 def load_room(source, filename=None):
     return parse_room(extract_text(source, filename))
+
+
+
+def room_key(text):
+    """Stable short id for a room's text (used to cache its search index)."""
+    import hashlib
+    return hashlib.sha1(text.encode("utf-8", errors="ignore")).hexdigest()[:16]
+
+
+TEMPLATE_TEXT = """ESCAPE ROOM TEMPLATE (anything above the first label is ignored)
+Rules: every puzzle starts with "PUZZLE ID:". Labels must be at the start of a line.
+SOLUTION can list several accepted answers separated by "|".
+REQUIRES lists puzzle IDs that must be solved first, or "none".
+Add the line "FINAL: yes" inside the one puzzle that lets the player escape.
+QUICK ACTIONS (optional) are up to 4 buttons shown at the start, separated by "|".
+You can write this in Word/Google Docs and export it as a PDF.
+
+ROOM NAME: My Room Name
+
+INTRO: Describe how the player ends up locked in and what they can see.
+
+QUICK ACTIONS: Look around | Examine the desk | Check the window
+
+PUZZLE ID: p1
+TITLE: First Puzzle
+DESCRIPTION: What the player sees and can interact with for this puzzle.
+SOLUTION: answer one | answer two
+REQUIRES: none
+REWARD: Some Item
+SUCCESS: What happens when the player solves it.
+HINT 1: A gentle nudge.
+HINT 2: A stronger hint.
+HINT 3: The full answer.
+WRONG: What happens when the player tries a wrong answer.
+
+PUZZLE ID: p2
+TITLE: Final Puzzle
+DESCRIPTION: The last lock between the player and freedom.
+SOLUTION: the final answer
+REQUIRES: p1
+FINAL: yes
+REWARD: Exit Key
+SUCCESS: The door swings open!
+HINT 1: A gentle nudge.
+HINT 2: A stronger hint.
+HINT 3: The full answer.
+WRONG: The lock stays shut.
+"""

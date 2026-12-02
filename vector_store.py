@@ -11,6 +11,7 @@ answer, and it is only fetched when the player has asked for three hints.
 """
 
 import math
+import os
 import re
 import uuid
 
@@ -78,7 +79,7 @@ class SimpleStore:
             norm = math.sqrt(sum(v * v for v in vec.values())) or 1.0
             self.docs[cid] = {"text": text, "meta": meta, "vec": vec, "norm": norm}
 
-    def search(self, query, puzzle_ids, n):
+    def search(self, query, puzzle_ids, n, min_score=None):
         q = {}
         for t in _tokens(query):
             if t in self.idf:
@@ -92,7 +93,10 @@ class SimpleStore:
             score = sum(w * d["vec"].get(t, 0) for t, w in q.items()) / (qnorm * d["norm"])
             scored.append((-score, order, m["puzzle_id"], d["text"]))
         scored.sort()
-        return [{"puzzle_id": pid, "text": text} for _, _, pid, text in scored[:n]]
+        hits = [{"puzzle_id": pid, "text": text, "score": -neg} for neg, _, pid, text in scored]
+        if min_score is not None:  # similarity cutoff: vague messages match nothing
+            hits = [h for h in hits if h["score"] >= min_score]
+        return hits[:n]
 
     def get(self, cid):
         d = self.docs.get(cid)
@@ -122,13 +126,26 @@ def _build_chroma(room):
     return collection
 
 
-def search_descriptions(store, query, puzzle_ids, n=2):
+def default_cutoff(store):
+    """Minimum similarity (0-1) for a message to count as 'about' a puzzle.
+    Override with MIN_SIMILARITY in .env (higher = stricter)."""
+    env = os.getenv("MIN_SIMILARITY")
+    if env:
+        try:
+            return float(env)
+        except ValueError:
+            pass
+    return 0.05 if isinstance(store, SimpleStore) else 0.12
+
+
+def search_descriptions(store, query, puzzle_ids, n=2, min_score=None):
     """Search description chunks, limited to the given puzzles.
-    Passing only unlocked puzzle IDs is what stops locked content from leaking."""
+    Passing only unlocked puzzle IDs is what stops locked content from leaking.
+    min_score drops weak matches (similarity cutoff); None keeps the top-n regardless."""
     if not puzzle_ids:
         return []
     if isinstance(store, SimpleStore):
-        return store.search(query, set(puzzle_ids), n)
+        return store.search(query, set(puzzle_ids), n, min_score)
     res = store.query(
         query_texts=[query],
         n_results=min(n, len(puzzle_ids)),
@@ -137,10 +154,15 @@ def search_descriptions(store, query, puzzle_ids, n=2):
             {"puzzle_id": {"$in": list(puzzle_ids)}},
         ]},
     )
-    return [
-        {"puzzle_id": meta["puzzle_id"], "text": doc}
-        for meta, doc in zip(res["metadatas"][0], res["documents"][0])
-    ]
+    dists = (res.get("distances") or [[]])[0]
+    hits = []
+    for i, (meta, doc) in enumerate(zip(res["metadatas"][0], res["documents"][0])):
+        # Chroma returns squared L2 distance on unit vectors: cosine = 1 - d/2
+        score = 1 - dists[i] / 2 if i < len(dists) else 1.0
+        hits.append({"puzzle_id": meta["puzzle_id"], "text": doc, "score": score})
+    if min_score is not None:
+        hits = [h for h in hits if h["score"] >= min_score]
+    return hits
 
 
 def get_chunk(store, puzzle_id, kind, level=0):

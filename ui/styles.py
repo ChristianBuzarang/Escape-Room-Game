@@ -18,6 +18,7 @@ from pathlib import Path
 import streamlit as st
 
 from ui.icons import icon_mask_url
+from ui.themes import scene_css
 
 _BG_PATH = Path(__file__).resolve().parent.parent / "assets" / "study_bg.jpg"
 _BG_URL = (
@@ -310,6 +311,20 @@ html, body, .stApp, .stMarkdown, p, li{font-family:var(--f-body);}
   color:var(--muted); box-shadow:0 0 0 1px rgba(155,44,31,.6), 0 16px 40px rgba(0,0,0,.7);
 }
 .banner.defeat .stamp{color:var(--wax-hi);}
+
+/* win screen: stats + star rating */
+.banner .stats{display:flex; flex-wrap:wrap; justify-content:center; gap:.6rem; margin:1rem 0 .2rem;}
+.banner .stat{min-width:5.2rem; padding:.45rem .8rem .4rem; border-radius:8px; border:1px solid rgba(201,162,74,.55);
+  background:rgba(201,162,74,.12); opacity:0; animation:stat-in .5s ease-out calc(var(--bd,0ms) + .5s + var(--i,0) * .15s) both;}
+.banner .stat b{display:block; font-family:var(--f-type); font-size:1.35rem; line-height:1.1;}
+.banner .stat small{display:block; font-family:var(--f-label); font-size:.68rem; letter-spacing:.12em; text-transform:uppercase; opacity:.75;}
+@keyframes stat-in{from{opacity:0; transform:translateY(10px)} to{opacity:1; transform:none}}
+.banner .stars{font-size:2rem; letter-spacing:.2rem; margin-top:.5rem; color:#c9a24a; text-shadow:0 0 12px rgba(240,213,138,.6);}
+.banner .stars .st{display:inline-block; opacity:0; animation:star-pop .5s cubic-bezier(.2,1.8,.4,1) calc(var(--bd,0ms) + 1.1s + var(--i,0) * .28s) both;}
+.banner .stars .st.off{color:rgba(201,162,74,.28); text-shadow:none;}
+@keyframes star-pop{from{opacity:0; transform:scale(2.4) rotate(-30deg)} to{opacity:1; transform:none}}
+.banner .rank{font-family:var(--f-label); font-size:.9rem; letter-spacing:.08em; opacity:.85; margin-top:.2rem;}
+@media (prefers-reduced-motion:reduce){.banner .stat,.banner .stars .st{animation:none; opacity:1;}}
 .banner.defeat h2{color:var(--parchment);}
 
 /* ───────────────────────── Lights out (defeat) ─────────────────────────
@@ -704,176 +719,303 @@ ICON_CSS = "<style>" + """
   font-family:var(--f-hand); font-size:1.15rem; color:rgba(185,166,126,.65);}
 .clue.locked .vi{width:1.1rem; height:1.1rem; color:rgba(201,162,74,.45);}
 .clue.locked:hover{transform:none;}
-
-/* ───────────────────────── Ambient dust motes & urgency mode ───────────────────────── */
-.er-motes{position:fixed; inset:0; pointer-events:none; z-index:0; overflow:hidden;}
-.er-mote{
-  position:absolute; bottom:-12px; width:var(--sz, 4px); height:var(--sz, 4px); border-radius:50%;
-  left:var(--x, 50%);
-  background:radial-gradient(circle, rgba(255,236,179,.9), rgba(232,169,72,.35) 60%, transparent 100%);
-  box-shadow:0 0 8px rgba(240,213,138,.45);
-  opacity:0;
-  animation:er-float var(--dur, 14s) linear var(--del, 0s) infinite;
-}
-@keyframes er-float{
-  0%  {transform:translate3d(0, 0, 0) scale(.7); opacity:0;}
-  15% {opacity:var(--op, .45);}
-  50% {transform:translate3d(var(--drift, 28px), -48vh, 0) scale(1.05); opacity:var(--op, .5);}
-  85% {opacity:var(--op, .3);}
-  100%{transform:translate3d(calc(var(--drift, 28px) * -0.6), -105vh, 0) scale(.6); opacity:0;}
-}
-
-/* Low-turn urgency: guttering candle vignette & rising embers */
-.er-urgency-vignette{
-  position:fixed; inset:0; pointer-events:none; z-index:2;
-  background:radial-gradient(ellipse at 50% 50%, transparent 52%, rgba(155,44,31,.28) 88%, rgba(94,24,16,.52) 100%);
-  animation:er-heartbeat 2.1s ease-in-out infinite;
-}
-@keyframes er-heartbeat{
-  0%,100%{opacity:.45;}
-  35%{opacity:.88;}
-  60%{opacity:.55;}
-}
-.stApp:has(.er-urgency-vignette)::before{
-  animation:flicker 2.2s ease-in-out infinite;
-  background:linear-gradient(115deg, transparent 35%, rgba(255,130,60,.11) 48%, rgba(255,95,40,.04) 58%, transparent 66%);
-}
-.stApp:has(.er-urgency-vignette) .er-mote{
-  background:radial-gradient(circle, #ffd599, #ff7a2a 55%, transparent 100%);
-  box-shadow:0 0 10px rgba(255,110,40,.75);
-  animation-duration:calc(var(--dur, 14s) * 0.55);
-}
-
-/* ───────────────────────── Situation-specific animations ───────────────────────── */
-.sit-fx{position:fixed; inset:0; pointer-events:none; z-index:90; overflow:hidden;}
-
-/* Puzzle solved: golden radial burst + unlatching brass badge */
-.sit-fx.sit-solved .sit-flash{
-  position:absolute; inset:0;
-  background:radial-gradient(circle at 50% 24%, rgba(255,232,160,.36), rgba(232,169,72,.12) 42%, transparent 72%);
-  animation:sit-flash 1.9s ease-out forwards;
-}
-.sit-toast{
-  position:absolute; top:4.5rem; left:50%; transform:translateX(-50%);
-  display:inline-flex; align-items:center; gap:.65rem;
-  padding:.55rem 1.2rem; border-radius:999px;
-  font-family:var(--f-label); font-size:1.02rem; letter-spacing:.08em;
-  box-shadow:0 10px 28px rgba(0,0,0,.65);
-  animation:sit-toast 2.6s cubic-bezier(.2,.9,.3,1) forwards;
-}
-.sit-fx.sit-solved .sit-toast{
-  color:var(--ink-brown);
-  background:linear-gradient(180deg, #fff3cf, var(--brass-hi) 45%, var(--brass));
-  border:1px solid #fff3d1;
-  box-shadow:0 0 28px rgba(240,213,138,.65), 0 10px 26px rgba(0,0,0,.6);
-}
-.sit-fx.sit-solved .sit-toast .vi{width:1.25rem; height:1.25rem; color:#5a2f0c; animation:sit-pop .65s ease-out;}
-
-/* Wrong attempt: crimson edge flash + lock rattle + screen tremor */
-.sit-fx.sit-wrong .sit-flash{
-  position:absolute; inset:0;
-  background:radial-gradient(ellipse at 50% 50%, transparent 45%, rgba(196,65,47,.32) 85%, rgba(120,20,12,.55) 100%);
-  animation:sit-flash 1.1s ease-out forwards;
-}
-.sit-fx.sit-wrong .sit-toast{
-  color:#ffded4;
-  background:linear-gradient(180deg, #6e1e14, #3d100a);
-  border:1px solid rgba(255,138,115,.55);
-  animation:sit-toast-shake 2.1s ease-out forwards;
-}
-.stApp:has(.sit-fx.sit-wrong) [data-testid="stMain"] .block-container{
-  animation:er-shake .48s cubic-bezier(.36,.07,.19,.97) both;
-}
-
-/* Hint: mystic lantern mist shimmer */
-.sit-fx.sit-hint .sit-flash{
-  position:absolute; inset:0;
-  background:radial-gradient(circle at 50% 30%, rgba(240,213,138,.22), rgba(75,95,140,.14) 48%, transparent 75%);
-  animation:sit-flash 2.2s ease-out forwards;
-}
-.sit-fx.sit-hint .sit-toast{
-  color:var(--brass-hi);
-  background:linear-gradient(180deg, #2a2136, #181322);
-  border:1px solid rgba(201,162,74,.65);
-}
-
-/* Explore: subtle candlelight sweep */
-.sit-fx.sit-explore .sit-flash{
-  position:absolute; inset:0;
-  background:linear-gradient(110deg, transparent 25%, rgba(240,213,138,.09) 48%, transparent 72%);
-  animation:er-sweep 1.4s ease-out forwards;
-}
-
-/* Victory: moonlight & dawn streaming through the opened door */
-.win-fx{position:fixed; inset:0; pointer-events:none; z-index:85; overflow:hidden;}
-.win-fx .win-beam{
-  position:absolute; inset:-10% 15%;
-  background:linear-gradient(180deg, rgba(215,235,255,.32) 0%, rgba(255,240,195,.22) 45%, transparent 90%);
-  filter:blur(12px);
-  animation:win-beam 3.6s ease-out forwards;
-}
-.win-fx.settled .win-beam{opacity:.22; animation:none;}
-
-@keyframes sit-flash{
-  0%{opacity:0;}
-  20%{opacity:1;}
-  100%{opacity:0;}
-}
-@keyframes er-sweep{
-  0%{opacity:0; transform:translateX(-25%);}
-  35%{opacity:1;}
-  100%{opacity:0; transform:translateX(25%);}
-}
-@keyframes sit-toast{
-  0%{opacity:0; transform:translate(-50%, -14px) scale(.92);}
-  15%{opacity:1; transform:translate(-50%, 0) scale(1);}
-  78%{opacity:1; transform:translate(-50%, 0) scale(1);}
-  100%{opacity:0; transform:translate(-50%, -8px) scale(.97);}
-}
-@keyframes sit-toast-shake{
-  0%{opacity:0; transform:translate(-50%, -10px);}
-  12%{opacity:1; transform:translate(calc(-50% - 7px), 0);}
-  22%{transform:translate(calc(-50% + 7px), 0);}
-  32%{transform:translate(calc(-50% - 5px), 0);}
-  42%{transform:translate(calc(-50% + 4px), 0);}
-  52%{transform:translate(-50%, 0);}
-  80%{opacity:1; transform:translate(-50%, 0);}
-  100%{opacity:0; transform:translate(-50%, -8px);}
-}
-@keyframes sit-pop{
-  0%{transform:scale(.5) rotate(-18deg);}
-  60%{transform:scale(1.25) rotate(8deg);}
-  100%{transform:scale(1) rotate(0);}
-}
-@keyframes er-shake{
-  10%, 90%{transform:translate3d(-2px, 0, 0);}
-  20%, 80%{transform:translate3d(4px, 0, 0);}
-  30%, 50%, 70%{transform:translate3d(-5px, 0, 0);}
-  40%, 60%{transform:translate3d(5px, 0, 0);}
-}
-@keyframes win-beam{
-  0%{opacity:0; transform:scaleX(.2);}
-  25%{opacity:1; transform:scaleX(1.05);}
-  100%{opacity:.22; transform:scaleX(1);}
-}
-
-/* ───────────────────────── Audio status pill in sidebar ───────────────────────── */
-.audio-pill{
-  display:flex; align-items:center; justify-content:space-between; gap:.5rem;
-  padding:.42rem .65rem; margin-bottom:.45rem; border-radius:6px;
-  background:rgba(0,0,0,.28); border:1px solid rgba(201,162,74,.28);
-  font-family:var(--f-type); font-size:.7rem; letter-spacing:.06em; color:var(--muted);
-}
-.audio-pill.on{color:var(--brass-hi); border-color:rgba(201,162,74,.5);}
-.eq-bars{display:inline-flex; align-items:flex-end; gap:2px; height:12px;}
-.eq-bars span{width:2.5px; background:var(--brass); border-radius:2px; height:4px;}
-.audio-pill.on .eq-bars span{animation:eq .9s ease-in-out infinite alternate;}
-.audio-pill.on .eq-bars span:nth-child(2){animation-delay:.25s;}
-.audio-pill.on .eq-bars span:nth-child(3){animation-delay:.5s;}
-@keyframes eq{from{height:3px;}to{height:12px;}}
 </style>"""
 
 
-def inject_css() -> None:
+FX_CSS = """<style>
+/* ═════════════════ Typewriter text (the Game Master types it out) ═════════════════ */
+/* hidden until the browser script takes over; the delayed animation is a fail-safe so
+   the text can never stay invisible if scripts are blocked */
+.msg-body[data-tw]{opacity:0; animation:tw-failsafe .01s linear 4s forwards;}
+.msg-body[data-tw][data-twgo]{opacity:1; animation:none;}
+@keyframes tw-failsafe{to{opacity:1}}
+.tw-caret{display:inline-block; width:.5em; height:1.05em; margin-left:2px; vertical-align:-.16em; border-radius:1px;
+  background:var(--wax); opacity:.85; animation:tw-blink .7s steps(1) infinite;}
+@keyframes tw-blink{50%{opacity:0}}
+
+/* hidden helper iframe that carries the sound script */
+.stElementContainer:has(> iframe[height="0"]), [data-testid="stElementContainer"]:has(> iframe[height="0"]),
+.stElementContainer:has(iframe[height="0"]), [data-testid="stElementContainer"]:has(iframe[height="0"]){
+  position:absolute !important; width:0 !important; height:0 !important; margin:0 !important; padding:0 !important; overflow:hidden !important;
+}
+
+/* ═════════════════ "The Game Master is writing…" ═════════════════ */
+[data-testid="stSpinner"] p, [data-testid="stSpinner"] div{font-family:var(--f-body); font-style:italic; font-size:1.1rem; color:var(--brass-hi);}
+[data-testid="stSpinner"] p::after{content:"..."; display:inline-block; width:1.2em; text-align:left; animation:dots 1.4s steps(1) infinite;}
+@keyframes dots{0%{content:""} 25%{content:"."} 50%{content:".."} 75%{content:"..."}}
+
+/* ═════════════════ Messages ═════════════════ */
+/* player slip is slid across the desk and pinned */
+[data-testid="stChatMessage"]:has(.msg-player){animation:slip-in .45s cubic-bezier(.2,.9,.3,1.15) both;}
+@keyframes slip-in{from{opacity:0; transform:translateX(34px) rotate(2.5deg) scale(.96)} to{opacity:1; transform:none}}
+[data-testid="stChatMessage"]:has(.msg-player)::before{animation:pin-drop .5s cubic-bezier(.3,1.6,.5,1) .3s both;}
+@keyframes pin-drop{from{opacity:0; transform:translateY(-16px) scale(1.5)} to{opacity:1; transform:none}}
+
+/* wrong answer: the whole scroll shudders and flushes red */
+[data-testid="stChatMessage"]:has(.msg-gm.wrong){
+  animation:unroll .8s cubic-bezier(.3,.7,.3,1) both, shake .6s ease-in-out .85s both;
+}
+@keyframes shake{
+  0%,100%{transform:none} 14%{transform:translateX(-9px) rotate(-.5deg)} 30%{transform:translateX(8px) rotate(.4deg)}
+  46%{transform:translateX(-6px)} 62%{transform:translateX(5px)} 78%{transform:translateX(-2px)}
+}
+.msg-gm.wrong::after, .msg-gm.solved::after{
+  content:""; position:absolute; inset:0; pointer-events:none;
+}
+.msg-gm.wrong::after{animation:red-flush 1.1s ease-out .85s 1 both;}
+@keyframes red-flush{0%{box-shadow:inset 0 0 0 rgba(155,44,31,0)} 25%{box-shadow:inset 0 0 70px rgba(155,44,31,.55)} 100%{box-shadow:inset 0 0 0 rgba(155,44,31,0)}}
+
+/* solved: golden light washes over the parchment when the typing finishes */
+.msg-gm.solved::after{animation:gold-wash 1.8s ease-in-out var(--d,1s) 1 both;}
+@keyframes gold-wash{
+  0%{box-shadow:inset 0 0 0 rgba(255,225,140,0)}
+  35%{box-shadow:inset 0 0 80px rgba(255,225,140,.75), inset 0 0 0 2px rgba(240,213,138,.8)}
+  100%{box-shadow:inset 0 0 0 rgba(255,225,140,0)}
+}
+
+/* unlock chips pop in after the text has been typed, with a little shine */
+.unlocks{animation:chip-bar .4s ease-out var(--d,0ms) both;}
+@keyframes chip-bar{from{opacity:0} to{opacity:1}}
+.unlock{position:relative; overflow:hidden;
+  animation:chip-pop .55s cubic-bezier(.2,1.6,.4,1) calc(var(--d,0ms) + var(--i,0) * 170ms) both;}
+@keyframes chip-pop{from{opacity:0; transform:translateY(8px) scale(.6)} to{opacity:1; transform:none}}
+.unlock::after{content:""; position:absolute; inset:0; pointer-events:none;
+  background:linear-gradient(105deg, transparent 35%, rgba(255,255,255,.5) 50%, transparent 65%);
+  transform:translateX(-130%);
+  animation:chip-shine .9s ease-out calc(var(--d,0ms) + var(--i,0) * 170ms + .45s) 1 both;}
+@keyframes chip-shine{to{transform:translateX(130%)}}
+
+/* "Noted" chips: the old class name (.clue) collided with the notebook's clue cards, which made
+   these chips look different from the key chip */
+.unlock.note{background:linear-gradient(180deg,#24402f,#16281e);}
+
+/* hint: the envelope flap folds open */
+.hint-card{transform-origin:50% 0; animation:env-open .7s cubic-bezier(.2,.8,.2,1) .15s both;}
+@keyframes env-open{from{opacity:0; transform:perspective(700px) rotateX(-65deg) translateY(-6px)} to{opacity:1; transform:none}}
+
+/* quick-action tokens drop in one after another */
+.st-key-quick_actions [data-testid="stColumn"]{animation:rise .55s ease-out both;}
+.st-key-quick_actions [data-testid="stColumn"]:nth-child(1){animation-delay:.1s}
+.st-key-quick_actions [data-testid="stColumn"]:nth-child(2){animation-delay:.22s}
+.st-key-quick_actions [data-testid="stColumn"]:nth-child(3){animation-delay:.34s}
+
+/* ═════════════════ Buttons ═════════════════ */
+.stButton > button{position:relative; overflow:hidden;}
+.stButton > button::after{content:""; position:absolute; inset:0; pointer-events:none;
+  background:linear-gradient(105deg, transparent 38%, rgba(255,255,255,.38) 50%, transparent 62%);
+  transform:translateX(-130%); transition:transform .7s ease;}
+.stButton > button:hover:not(:disabled)::after{transform:translateX(130%);}
+.stButton > button:hover:not(:disabled){transform:translateY(-1px);}
+.stButton > button:hover:not(:disabled):active{transform:translateY(2px);}
+
+/* ═════════════════ Header ═════════════════ */
+.stApp .ls-header h1.ls-title{
+  background-image:
+    linear-gradient(105deg, transparent 42%, rgba(255,250,230,.95) 50%, transparent 58%),
+    linear-gradient(180deg, #fff3d1 0%, var(--brass-hi) 45%, var(--brass) 100%);
+  background-size:260% 100%, 100% 100%; background-repeat:no-repeat; background-position:160% 0, 0 0;
+  animation:title-shine 7s ease-in-out 1.2s infinite;
+}
+@keyframes title-shine{0%,70%{background-position:160% 0, 0 0} 100%{background-position:-60% 0, 0 0}}
+.ls-swash > path:first-of-type{stroke-dasharray:520; stroke-dashoffset:520; animation:swash-draw 1.6s ease-out .3s forwards;}
+@keyframes swash-draw{to{stroke-dashoffset:0}}
+.ls-emblem{animation:emblem-glow 4s ease-in-out infinite;}
+@keyframes emblem-glow{
+  0%,100%{box-shadow:0 4px 12px rgba(0,0,0,.6), inset 0 -3px 6px rgba(0,0,0,.35), inset 0 2px 3px rgba(255,255,255,.18), 0 0 0 0 rgba(214,70,48,0)}
+  50%{box-shadow:0 4px 12px rgba(0,0,0,.6), inset 0 -3px 6px rgba(0,0,0,.35), inset 0 2px 3px rgba(255,255,255,.18), 0 0 20px 3px rgba(214,70,48,.5)}
+}
+
+/* stage tabs + lock panel react when a puzzle is solved */
+.ls-tab.current{animation:tab-breathe 3s ease-in-out infinite;}
+@keyframes tab-breathe{0%,100%{box-shadow:0 -6px 18px rgba(232,169,72,.2)} 50%{box-shadow:0 -8px 24px rgba(232,169,72,.5)}}
+.ls-tab.just-done{animation:tab-flash 1.3s ease-out both;}
+.ls-tab.just-done .ic{display:inline-block; animation:check-pop .8s cubic-bezier(.2,1.8,.4,1) .2s both;}
+@keyframes tab-flash{0%{box-shadow:0 0 0 rgba(240,213,138,0); filter:brightness(1)} 25%{box-shadow:0 -6px 26px rgba(240,213,138,.8); filter:brightness(1.5)} 100%{box-shadow:0 0 0 rgba(240,213,138,0); filter:brightness(1)}}
+@keyframes check-pop{from{opacity:0; transform:scale(.2) rotate(-40deg)} to{opacity:1; transform:none}}
+.lock.just-opened{animation:lock-pop 1.1s cubic-bezier(.2,1.5,.4,1) both;}
+@keyframes lock-pop{
+  0%{transform:scale(1)} 15%{transform:scale(1.2) rotate(-10deg); box-shadow:0 0 18px rgba(240,213,138,.9)}
+  32%{transform:scale(1.2) rotate(9deg)} 50%{transform:scale(1.1) rotate(-5deg)} 70%{transform:scale(1.04) rotate(2deg)}
+  100%{transform:none; box-shadow:0 0 0 rgba(240,213,138,0)}
+}
+
+/* candle meter moves smoothly as turns burn down */
+.st-key-turns_ok [data-testid="stProgress"] [role="progressbar"] > div > div,
+.st-key-turns_low [data-testid="stProgress"] [role="progressbar"] > div > div{transition:width .9s cubic-bezier(.4,0,.2,1);}
+
+/* ═════════════════ Victory banner ═════════════════ */
+.banner{animation:rise .6s ease-out var(--bd,0ms) both;}
+.banner .stamp{animation:stamp .5s cubic-bezier(.2,1.6,.4,1) calc(var(--bd,0ms) + .15s) both;}
+.banner.victory > *{position:relative; z-index:1;}
+.banner.victory::before{
+  content:""; position:absolute; left:50%; top:50%; width:900px; height:900px; margin:-450px 0 0 -450px; pointer-events:none;
+  background:repeating-conic-gradient(rgba(240,213,138,.30) 0 6deg, transparent 6deg 18deg);
+  -webkit-mask-image:radial-gradient(circle, #000 0%, transparent 62%); mask-image:radial-gradient(circle, #000 0%, transparent 62%);
+  animation:ray-spin 30s linear infinite;
+}
+@keyframes ray-spin{to{transform:rotate(360deg)}}
+.banner .spark{position:absolute; top:-14px; left:var(--x); width:7px; height:12px; border-radius:1px; background:var(--sc);
+  opacity:0; pointer-events:none; z-index:2;
+  animation:spark-fall 2.8s cubic-bezier(.3,.2,.6,1) calc(var(--bd,0ms) + var(--sd,0s)) 1 both;}
+@keyframes spark-fall{
+  0%{opacity:0; transform:translateY(0) rotate(var(--sr,0deg))}
+  10%{opacity:1}
+  100%{opacity:0; transform:translateY(270px) translateX(30px) rotate(calc(var(--sr,0deg) + 320deg))}
+}
+
+/* ═════════════════ Dust motes drifting through the candlelight ═════════════════ */
+[data-testid="stAppViewContainer"]::after{
+  content:""; position:fixed; inset:0; pointer-events:none; z-index:0; opacity:.55; mix-blend-mode:screen;
+  background-image:
+    radial-gradient(circle 2.2px at 12% 18%, rgba(255,214,140,.9), transparent 100%),
+    radial-gradient(circle 1.6px at 68% 42%, rgba(255,200,120,.8), transparent 100%),
+    radial-gradient(circle 2px at 35% 81%, rgba(255,230,170,.85), transparent 100%),
+    radial-gradient(circle 1.4px at 90% 66%, rgba(255,205,130,.8), transparent 100%),
+    radial-gradient(circle 1.8px at 22% 70%, rgba(255,222,160,.8), transparent 100%),
+    radial-gradient(circle 2.4px at 58% 12%, rgba(255,210,140,.75), transparent 100%),
+    radial-gradient(circle 1.5px at 84% 88%, rgba(255,230,170,.8), transparent 100%),
+    radial-gradient(circle 2px at 47% 33%, rgba(255,214,140,.8), transparent 100%),
+    radial-gradient(circle 1.6px at 8% 52%, rgba(255,200,120,.75), transparent 100%),
+    radial-gradient(circle 2.2px at 76% 74%, rgba(255,226,160,.8), transparent 100%);
+  background-size:480px 600px, 480px 600px, 480px 600px, 480px 600px, 730px 520px, 730px 520px, 730px 520px, 910px 860px, 910px 860px, 910px 860px;
+  background-repeat:repeat;
+  animation:motes 70s linear infinite, mote-twinkle 5s ease-in-out infinite;
+}
+@keyframes motes{
+  from{background-position:0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0}
+  to{background-position:-480px -600px, -480px -600px, -480px -600px, -480px -600px, -730px -520px, -730px -520px, -730px -520px, -910px -860px, -910px -860px, -910px -860px}
+}
+@keyframes mote-twinkle{0%,100%{opacity:.35} 50%{opacity:.7}}
+.stApp:has(.lo-overlay) [data-testid="stAppViewContainer"]::after{display:none;}
+
+@media (prefers-reduced-motion:reduce){
+  .msg-body[data-tw]{opacity:1 !important;}
+  [data-testid="stAppViewContainer"]::after{display:none;}
+}
+</style>"""
+
+
+
+# ── Dark Mode switch label (both modes) ──
+THEME_CSS = "<style>" + """
+.st-key-theme_zone label p, .st-key-theme_zone [data-testid="stWidgetLabel"] p{
+  font-family:var(--f-label); font-size:1.05rem; letter-spacing:.05em; color:var(--parchment);
+}
+""" + "</style>"
+
+# ── Dark Mode: the parchment turns to dark leather; only injected when the switch is on ──
+DARK_CSS = "<style>" + """
+/* the room: darker, the study photo only just visible */
+.stApp{
+  background:
+    radial-gradient(ellipse 60% 45% at 12% 0%, rgba(232,169,72,.12), transparent 70%),
+    radial-gradient(ellipse 70% 60% at 100% 100%, rgba(27,50,38,.5), transparent 70%),
+    radial-gradient(ellipse 120% 90% at 50% 40%, #190f09 0%, #0d0705 60%, #050302 100%),
+    repeating-linear-gradient(92deg, rgba(255,255,255,.008) 0 2px, transparent 2px 9px);
+}
+[data-testid="stAppViewContainer"]::before{filter:blur(2px) sepia(.4) brightness(.34) contrast(1.05) saturate(.7); opacity:.75;}
+.stApp::before{background:linear-gradient(115deg, transparent 35%, rgba(240,213,138,.04) 48%, rgba(240,213,138,.012) 58%, transparent 66%);}
+.stApp [data-testid="stSidebar"]{
+  background:
+    radial-gradient(ellipse at 50% -10%, rgba(232,169,72,.12), transparent 55%),
+    linear-gradient(180deg, #251510, #150c08 70%, #0d0705);
+}
+.stApp .tw-caret{background:var(--brass-hi);}
+
+/* Game Master scroll: dark leather with a gold double rule, cream lettering */
+.stApp .msg-gm{
+  background:
+    radial-gradient(ellipse 60% 70% at 50% 35%, rgba(130,84,36,.30), transparent 75%),
+    radial-gradient(ellipse 120px 80px at 88% 22%, rgba(0,0,0,.25), transparent 70%),
+    repeating-linear-gradient(3deg, rgba(255,230,170,.028) 0 1px, transparent 1px 5px),
+    repeating-linear-gradient(-88deg, rgba(255,230,170,.02) 0 1px, transparent 1px 7px),
+    linear-gradient(180deg, #2f1d11 0%, #281a10 55%, #1d120a 100%);
+  box-shadow:
+    inset 0 22px 18px -14px rgba(0,0,0,.75),
+    inset 0 -22px 18px -14px rgba(0,0,0,.75),
+    inset 0 0 70px rgba(0,0,0,.55),
+    inset 0 0 0 1px rgba(201,162,74,.28);
+}
+.stApp .msg-gm::before{border:1px solid rgba(201,162,74,.55); outline:1px solid rgba(201,162,74,.22); outline-offset:3px;}
+.stApp [data-testid="stChatMessage"]:has(.msg-gm){color:var(--parchment);}
+.stApp .msg-gm .msg-tag{color:#d9bb72;}
+.stApp .msg-gm .msg-tag .who::before, .stApp .msg-gm .msg-tag .who::after{background:linear-gradient(90deg, transparent, var(--brass));}
+.stApp .msg-gm .msg-tag .turn{color:#a58f63;}
+.stApp .msg-gm .msg-body, .stApp .msg-gm .msg-body p{color:#efe2c4;}
+.stApp .msg-gm .msg-body strong{color:#ffd98a;}
+.stApp .msg-gm .msg-body p:first-child::first-letter{color:#f3e3b8; text-shadow:0 0 14px rgba(240,213,138,.45);}
+.stApp .scroll-orn{color:#b8934a;}
+.stApp .unlocks{border-top-color:rgba(201,162,74,.35);}
+.stApp .unlock{border-color:var(--brass);}
+
+/* hint envelope */
+.stApp .hint-card{
+  background:repeating-linear-gradient(-45deg, rgba(155,44,31,.20) 0 10px, transparent 10px 20px), #2a1a11;
+  border-color:var(--brass-lo);
+}
+.stApp .hint-card .tier{color:#ff9a7a;}
+.stApp .hint-card .pip{border-color:#ff9a7a;}
+.stApp .hint-card .pip.on{background:#ff9a7a;}
+
+/* stage tabs: the current tab glows brass instead of turning to parchment */
+.stApp .ls-tab.current{
+  background:linear-gradient(180deg,#3a2418,#24150d); color:var(--brass-hi); border-color:var(--brass);
+}
+.stApp .ls-tab.current .ic{color:var(--brass-hi);}
+
+/* victory banner */
+.stApp .banner.victory{
+  background:radial-gradient(ellipse at 50% 0%, rgba(240,213,138,.22), transparent 60%), linear-gradient(180deg,#2f1d11,#1b1009);
+  color:var(--parchment);
+}
+.stApp .banner.victory h2{color:var(--brass-hi);}
+.stApp .banner.victory .stamp{color:#7fd09a;}
+
+/* buttons: dark leather with a brass edge and light text (hint, restart, play again...) */
+.stApp .stButton > button, .stApp [data-testid="stPopover"] button{
+  background:linear-gradient(180deg,#3d2518,#26160d); color:var(--parchment); border:1px solid var(--brass);
+  box-shadow:0 3px 0 #0e0805, 0 6px 14px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,235,180,.12);
+}
+.stApp .stButton > button p, .stApp [data-testid="stPopover"] button p{color:var(--parchment);}
+.stApp .stButton > button:hover, .stApp [data-testid="stPopover"] button:hover{
+  color:var(--brass-hi); border-color:var(--brass-hi); filter:brightness(1.08);
+}
+.stApp .stButton > button:hover p, .stApp [data-testid="stPopover"] button:hover p{color:var(--brass-hi);}
+
+/* inventory: dark slots with brass icons */
+.stApp .slot{
+  background:linear-gradient(180deg,#3a2418,#24150d); color:var(--parchment); border:1px solid var(--brass-lo);
+  box-shadow:0 4px 10px rgba(0,0,0,.5), inset 0 0 14px rgba(0,0,0,.45);
+}
+.stApp .slot .ic .vi{color:var(--brass-hi); filter:drop-shadow(0 1px 0 rgba(0,0,0,.5));}
+.stApp .slot.new .ic .vi{color:#ffe29a;}
+.stApp .slot.empty{background:rgba(0,0,0,.28); border:1px dashed rgba(201,162,74,.3);}
+
+/* clue cards inside the evidence folder: dark paper, cream handwriting */
+.stApp .clue{
+  color:var(--parchment);
+  background:
+    radial-gradient(ellipse 60px 40px at 85% 85%, rgba(0,0,0,.25), transparent 70%),
+    repeating-linear-gradient(3deg, rgba(255,230,170,.03) 0 1px, transparent 1px 5px),
+    linear-gradient(180deg, #3a2a1b, #2d2015);
+  box-shadow:0 5px 12px rgba(0,0,0,.55), inset 0 0 22px rgba(0,0,0,.35);
+}
+.stApp .clue-head{color:#b49a68;}
+.stApp .clue-head .kind{color:#e0624a;}
+.stApp .clue-title{color:var(--brass-hi);}
+.stApp .clue-text{color:#ecdfc2;}
+.stApp .circled{color:#ff9a7a; border-color:rgba(255,154,122,.8);}
+.stApp .clue-foot{color:#a58f63; border-top-color:rgba(201,162,74,.3);}
+.stApp .clue.locked{background:rgba(0,0,0,.25);}
+""" + "</style>"
+
+
+def inject_css(dark: bool = False, theme: str = "study") -> None:
+    """Inject the room's styles. dark=False is the original parchment look; dark=True layers Dark Mode on top.
+    Six markdown elements are always emitted so element positions stay stable when the theme flips."""
     st.markdown(CSS, unsafe_allow_html=True)
     st.markdown(ICON_CSS, unsafe_allow_html=True)
+    st.markdown(FX_CSS, unsafe_allow_html=True)
+    st.markdown(THEME_CSS, unsafe_allow_html=True)
+    st.markdown(DARK_CSS if dark else "<style></style>", unsafe_allow_html=True)
+    st.markdown(scene_css(theme), unsafe_allow_html=True)  # always emitted: keeps element positions stable
