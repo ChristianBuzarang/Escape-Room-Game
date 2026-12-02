@@ -1,9 +1,12 @@
 /*
- * Escape Room – sound + typewriter engine.
+ * Escape Room – background music + sound effects + typewriter engine.
  *
  * This file is injected into the PARENT Streamlit page by ui/effects.py, so it keeps
- * working while Streamlit re-runs the Python script. Nothing here needs audio files:
- * every sound is synthesised live with the Web Audio API.
+ * working while Streamlit re-runs the Python script.
+ *   MUSIC   one looping track for the whole site: static/escape_bgm.mp3 (swap in any mp3 you like).
+ *   EFFECTS the room sounds (doors, drawers, locks ...) are synthesised live with the Web Audio API.
+ *   TYPING  while the Game Master's message is typed out, a soft key-tap plays for as long as letters
+ *           are appearing (S.key), and stops the moment the last letter lands.
  *
  * Public surface (window.__esc):
  *   run(plan)   - play one turn's sounds and typewriter the fresh Game Master message
@@ -25,6 +28,8 @@
     return dflt;
   }
   var sfxVol = readVol(LS_SFX, 1), ambVol = readVol(LS_AMB, 1);
+  var LS_MUS = 'escape-room-vol-mus';
+  var musVol = readVol(LS_MUS, 1);
   var reduceMotion = !!(W.matchMedia && W.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   /* ───────────────────────── audio core ───────────────────────── */
@@ -32,6 +37,7 @@
 
   function unlock() {
     // Must be called from inside a user gesture (key press / click) to satisfy autoplay rules.
+    startMusic();
     try {
       if (!ctx) {
         var AC = W.AudioContext || W.webkitAudioContext;
@@ -108,52 +114,13 @@
   /* ───────────────────────── the sounds ───────────────────────── */
   var S = {};
 
-  // --- typewriter keys (player typing) ---
-  S.key = function (t, v) {
-    v = v || 1;
-    noise(t, { type: 'bandpass', f: rnd(2400, 3400), q: 1.4, g: 0.30 * v, d: 0.022 });  // type-bar click
-    noise(t, { type: 'lowpass', f: rnd(700, 1000), q: 0.7, g: 0.28 * v, d: 0.04 });     // key bottoming out
-    tone(t, { f: rnd(150, 190), f2: 70, g: 0.22 * v, d: 0.06 });                        // body thock
-  };
-  S.space = function (t) {
-    noise(t, { type: 'lowpass', f: 520, q: 0.7, g: 0.30, d: 0.07 });
-    tone(t, { f: 105, f2: 58, g: 0.26, d: 0.09 });
-  };
-  S.back = function (t) {
-    noise(t, { type: 'bandpass', f: 3800, q: 1.2, g: 0.20, d: 0.015 });
-    tone(t, { f: 300, f2: 200, g: 0.08, d: 0.03 });
-  };
   S.bell = function (t, v) {
     v = v || 1;
     tone(t, { f: 2093, g: 0.07 * v, d: 1.1 });
     tone(t, { f: 3136, g: 0.04 * v, d: 0.8 });
     tone(t, { f: 4186, g: 0.02 * v, d: 0.5 });
   };
-  S.enter = function (t) {          // carriage return: key + slide + bell
-    S.key(t, 1.15);
-    noise(t + 0.03, { type: 'bandpass', f: 900, f2: 3200, q: 2, g: 0.10, a: 0.05, d: 0.2 });
-    S.bell(t + 0.22, 0.55);
-  };
 
-  // --- the Game Master "typing" (lighter, a touch higher) ---
-  S.tick = function (t) {           // one typed letter: type-bar click + key thock (slightly different every time)
-    var v = rnd(0.85, 1.15);
-    noise(t, { type: 'bandpass', f: rnd(2600, 3800), q: 1.5, g: 0.26 * v, d: 0.02 });
-    noise(t, { type: 'lowpass', f: rnd(600, 900), q: 0.7, g: 0.20 * v, d: 0.035 });
-    tone(t, { f: rnd(170, 230), f2: 85, g: 0.16 * v, d: 0.05 });
-  };
-  S.tickspace = function (t) {      // the long space bar: duller and lower
-    noise(t, { type: 'lowpass', f: 520, q: 0.7, g: 0.20, d: 0.06 });
-    tone(t, { f: 115, f2: 62, g: 0.17, d: 0.07 });
-  };
-  S.typeend = function (t) {        // the line is finished: carriage slides back, bell dings
-    noise(t, { type: 'bandpass', f: 900, f2: 3200, q: 2, g: 0.13, a: 0.05, d: 0.2 });
-    S.bell(t + 0.2, 1.5);
-  };
-  S.quill = function (t) {          // pen scratching while the GM "thinks"
-    noise(t, { type: 'bandpass', f: rnd(4500, 6500), q: 1.3, g: 0.11, d: rnd(0.03, 0.07) });
-    noise(t, { type: 'lowpass', f: rnd(900, 1400), q: 0.8, g: 0.05, d: 0.05 });
-  };
   S.unroll = function (t) {         // the Game Master's scroll rolls out onto the desk
     noise(t, { type: 'bandpass', f: 700, f2: 2400, q: 0.8, g: 0.16, a: 0.08, d: 0.5 });
     for (var i = 0; i < 6; i++) {
@@ -182,8 +149,6 @@
 
   // --- opening a book: leather creak, cover thump, pages flutter ---
   S.book = function (t) {
-    tone(t, { w: 'sawtooth', f: 85, f2: 140, g: 0.05, a: 0.05, d: 0.5, lp: 420 });
-    tone(t + 0.1, { w: 'sawtooth', f: 150, f2: 95, g: 0.035, a: 0.05, d: 0.35, lp: 380 });
     noise(t, { type: 'bandpass', f: 420, f2: 900, q: 0.8, g: 0.09, a: 0.18, d: 0.4 });
     tone(t + 0.5, { f: 75, f2: 42, g: 0.32, d: 0.16 });
     noise(t + 0.5, { type: 'lowpass', f: 380, g: 0.20, d: 0.12 });
@@ -208,7 +173,6 @@
   // --- furniture & mechanisms ---
   S.drawer = function (t) {
     noise(t, { type: 'lowpass', f: 260, f2: 1000, q: 0.9, g: 0.20, a: 0.05, d: 0.5 });
-    tone(t, { w: 'sawtooth', f: 60, f2: 90, g: 0.06, a: 0.05, d: 0.5, lp: 200 });
     tone(t + 0.55, { f: 120, f2: 70, g: 0.25, d: 0.08 });
     noise(t + 0.55, { type: 'bandpass', f: 800, q: 1, g: 0.2, d: 0.05 });
   };
@@ -250,8 +214,6 @@
     S.latch(t + 0.45);
   };
   S.creak = function (t) {          // heavy door opening
-    tone(t, { w: 'sawtooth', f: 120, f2: 210, g: 0.06, a: 0.1, d: 0.9, lp: 500 });
-    tone(t + 0.3, { w: 'sawtooth', f: 190, f2: 130, g: 0.045, a: 0.1, d: 0.7, lp: 450 });
     noise(t, { type: 'bandpass', f: 600, f2: 1200, q: 0.9, g: 0.07, a: 0.2, d: 0.9 });
   };
 
@@ -286,6 +248,15 @@
     tone(t, { f: 900, f2: 600, g: 0.06, d: 0.03 });
     noise(t, { type: 'bandpass', f: 3500, q: 1.5, g: 0.10, d: 0.01 });
   };
+  S.key = function (t) {            // one typewriter key-tap: a crisp click plus a small wooden tock, a little different each time
+    noise(t, { type: 'bandpass', f: rnd(1800, 2800), q: 0.9, g: rnd(0.26, 0.36), a: 0.001, d: 0.018 });
+    tone(t, { w: 'triangle', f: rnd(900, 1300), f2: 380, g: 0.09, a: 0.001, d: 0.022 });
+    tone(t, { f: rnd(150, 190), f2: 80, g: 0.13, a: 0.001, d: 0.035 });
+  };
+  S.keySpace = function (t) {       // the space bar: a deeper thock
+    noise(t, { type: 'lowpass', f: 900, q: 0.8, g: 0.3, a: 0.001, d: 0.04 });
+    tone(t, { f: 120, f2: 65, g: 0.18, a: 0.001, d: 0.06 });
+  };
   S.lamp = function (t) {           // the Dark Mode switch: a heavy two-stage toggle
     S.click(t);
     tone(t + 0.04, { f: 200, f2: 120, g: 0.10, d: 0.06 });
@@ -314,14 +285,12 @@
     tone(t, { f: 310, f2: 380, g: 0.015, a: 0.6, d: 1.0 });
   };
   S.floor = function (t) {          // a floorboard creaks under your feet
-    tone(t, { w: 'sawtooth', f: 90, f2: 66, g: 0.06, a: 0.04, d: 0.4, lp: 300 });
     noise(t, { type: 'bandpass', f: 300, f2: 180, q: 1.2, g: 0.08, a: 0.03, d: 0.3 });
     tone(t + 0.42, { f: 80, f2: 55, g: 0.12, d: 0.08 });
   };
 
   // --- the captain's cabin (theme "ship") ---
   S.hull = function (t) {           // the ship's timbers groan
-    tone(t, { w: 'sawtooth', f: rnd(70, 100), f2: rnd(50, 62), g: 0.05, a: 0.25, d: 1.0, lp: 260 });
     noise(t, { type: 'bandpass', f: 260, f2: 170, q: 1.3, g: 0.05, a: 0.2, d: 0.9 });
   };
   S.buoy = function (t) {           // a bell buoy, far away in the fog
@@ -329,23 +298,18 @@
     tone(t + 1.1, { f: 370, g: 0.016, d: 1.6 }); tone(t + 1.1, { f: 555, g: 0.009, d: 1.0 });
   };
   S.foghorn = function (t) {        // a distant foghorn
-    tone(t, { w: 'sawtooth', f: 98, g: 0.05, a: 0.6, d: 2.0, lp: 230 });
-    tone(t, { w: 'sawtooth', f: 103, g: 0.04, a: 0.6, d: 2.0, lp: 230 });
   };
   S.rope = function (t) {           // rope dragged and tightened
     noise(t, { type: 'bandpass', f: 700, f2: 1300, q: 3, g: 0.13, a: 0.03, d: 0.28 });
     noise(t + 0.12, { type: 'bandpass', f: 500, f2: 900, q: 2.5, g: 0.09, a: 0.02, d: 0.2 });
-    tone(t + 0.34, { w: 'sawtooth', f: 120, f2: 90, g: 0.04, a: 0.03, d: 0.25, lp: 320 });
   };
   S.chest = function (t) {          // sea chest: hinges groan, the lid settles with a thump
-    tone(t, { w: 'sawtooth', f: 140, f2: 280, g: 0.07, a: 0.05, d: 0.5, lp: 650 });
     noise(t, { type: 'bandpass', f: 500, f2: 900, q: 2, g: 0.08, a: 0.04, d: 0.45 });
     tone(t + 0.55, { f: 96, f2: 50, g: 0.26, d: 0.12 });
     noise(t + 0.55, { type: 'lowpass', f: 420, q: 0.7, g: 0.22, d: 0.08 });
   };
   S.lantern = function (t) {        // the lantern swings on its chain
     for (var i = 0; i < 4; i++) noise(t + i * 0.09, { type: 'highpass', f: rnd(3500, 5500), q: 1, g: 0.09, d: 0.025 });
-    tone(t, { w: 'sawtooth', f: 180, f2: 140, g: 0.035, a: 0.12, d: 0.6, lp: 420 });
     tone(t + 0.1, { f: 1760, g: 0.012, d: 0.25 });
   };
   S.porthole = function (t) {       // a knuckle on glass, water slapping the hull
@@ -354,7 +318,6 @@
   };
   S.panel = function (t) {          // a hidden panel slides open in the wall
     noise(t, { type: 'bandpass', f: 400, f2: 950, q: 1.5, g: 0.12, a: 0.06, d: 0.5 });
-    tone(t, { w: 'sawtooth', f: 110, f2: 160, g: 0.04, a: 0.1, d: 0.45, lp: 400 });
     S.clunk(t + 0.55);
   };
   S.heart = function (t) {          // one heartbeat: lub-dub (used by the tension sound)
@@ -362,6 +325,41 @@
     noise(t, { type: 'lowpass', f: 150, q: 0.7, g: 0.14, a: 0.01, d: 0.1 });
     tone(t + 0.19, { f: 64, f2: 38, g: 0.34, a: 0.01, d: 0.11 });
   };
+
+  /* ───────────────────────── background music: one looping track for the whole site ───────────────────────── */
+  var MUSIC_URL = '/app/static/escape_bgm.mp3';   // served by Streamlit (enableStaticServing in .streamlit/config.toml)
+  var MUS_BASE = 0.40;        // loudness when the Music slider is at 100%
+  var musMood = 1;            // 1 = normal; sinks when the candle goes out
+  var music = new Audio();
+  music.loop = true; music.preload = 'auto'; music.volume = 0; music.src = MUSIC_URL;
+  music.addEventListener('error', function () {
+    musErr = true; try { paintBtn(); } catch (e) {}
+    if (W.console) W.console.warn('[escape-room] Could not load ' + MUSIC_URL +
+      ' - is static/escape_bgm.mp3 in the project, and is enableStaticServing = true in .streamlit/config.toml? (restart Streamlit after changing the config)');
+  });
+  var musFade = null, musErr = false;
+  function musTarget() { return muted ? 0 : Math.max(0, Math.min(1, MUS_BASE * musVol * musMood)); }
+  function musFadeTo(secs, then) {
+    if (musFade) { W.clearInterval(musFade); musFade = null; }
+    var from = music.volume, to = musTarget(), steps = Math.max(1, Math.round((secs || 1) * 30)), i = 0;
+    musFade = W.setInterval(function () {
+      i++;
+      music.volume = Math.max(0, Math.min(1, from + (to - from) * (i / steps)));
+      if (i >= steps) { W.clearInterval(musFade); musFade = null; if (then) then(); }
+    }, 33);
+  }
+  function startMusic() {
+    if (muted || D.hidden || !music.paused) return;
+    var p;
+    try { p = music.play(); } catch (e) { return; }
+    // Browsers block audio until the first key press / click; we simply try again on the next gesture.
+    if (p && p.then) p.then(function () { musFadeTo(2.5); }, function () {});
+    else musFadeTo(2.5);
+  }
+  function stopMusic(secs) { musFadeTo(secs || 0.5, function () { try { music.pause(); } catch (e) {} }); }
+  function musMoodSet(mood, secs) { musMood = mood; if (!music.paused) musFadeTo(secs || 2); }
+  function onVisibility() { if (D.hidden) { try { music.pause(); } catch (e) {} } else { startMusic(); } }
+  D.addEventListener('visibilitychange', onVisibility);
 
   /* ───────────────────────── ambience: the room's background sound (per theme) ───────────────────────── */
   // theme "study": warm room tone + candle/hearth crackle.  theme "ship": sea swell + hull creaks,
@@ -393,20 +391,7 @@
         lfo.connect(depth); depth.connect(g.gain); lfo.start();
       }
       ambNodes = { src: src, gain: g, lfo: lfo };
-      (function tick() {
-        if (!ambNodes) return;
-        if (live()) {
-          onBus(ambBus, function () {
-            var t = ctx.currentTime + 0.01;
-            if (!ship) S.crackle(t);
-            else {
-              var r = Math.random();
-              if (r < 0.62) S.hull(t); else if (r < 0.9) S.buoy(t); else S.foghorn(t);
-            }
-          });
-        }
-        ambTimer = W.setTimeout(tick, ship ? rnd(4500, 11000) : rnd(1400, 5200));
-      })();
+      // (the random background pops, creaks, buoy bells and foghorns were removed: only the quiet room tone stays)
     } catch (e) {}
   }
   function ambStop(fade) {
@@ -490,19 +475,20 @@
 
   /* ───────────────────────── "the Game Master is writing…" ───────────────────────── */
   var scribTimer = null, scribStop = null;
-  function startScribble() {
-    if (scribTimer || !live()) return;
-    scribTimer = W.setInterval(function () {
-      if (!live()) return;
-      var t = ctx.currentTime + 0.01;
-      S.quill(t);
-      if (Math.random() < 0.5) S.quill(t + 0.045);
-    }, 125);
-    scribStop = W.setTimeout(stopScribble, 20000);
-  }
+  function startScribble() { /* silent: only the music plays while the Game Master writes */ }
   function stopScribble() {
     if (scribTimer) { W.clearInterval(scribTimer); scribTimer = null; }
     if (scribStop) { W.clearTimeout(scribStop); scribStop = null; }
+  }
+
+  /* ───────────────────────── end screen: wait for the last letter ───────────────────────── */
+  // ui/components.py renders the ESCAPED banner and the "Enter the study again" button in a held state
+  // (class "hold"). They stay hidden until the Game Master's last letter has been typed, then this releases them.
+  var endFailsafe = 0;
+  function releaseEnd() {
+    if (endFailsafe) { W.clearTimeout(endFailsafe); endFailsafe = 0; }
+    var held = D.querySelectorAll('.banner.hold');
+    for (var i = 0; i < held.length; i++) held[i].classList.remove('hold');
   }
 
   /* ───────────────────────── typewriter reveal ───────────────────────── */
@@ -570,6 +556,7 @@
       el.setAttribute('data-twdone', '1');
       el.removeEventListener('click', finish);
       if (active && active.finish === finish) active = null;
+      releaseEnd();   // the banner / replay button may appear now
     }
 
     function frame() {
@@ -578,13 +565,15 @@
       var target = idx;
       while (target < total && cum[target] <= elapsed) target++;
       if (target !== idx) {
+        // one key-tap for every letter that just appeared (a deeper thock for spaces), so the sound matches the typing
+        var fresh = Math.min(target - idx, 4);
+        for (var q = 0; q < fresh; q++) {
+          play(/\s/.test(flat[idx + q]) ? 'keySpace' : 'key', q * 9);
+        }
         paint(target);
-        var now = W.performance.now();
-        var c = flat[target - 1];
-        if (c && now - lastTick > 28) { play(/\s/.test(c) ? 'tickspace' : 'tick', 0); lastTick = now; }
         idx = target;
       }
-      if (idx >= total) { play('typeend', 0); finish(); return; }
+      if (idx >= total) { finish(); return; }
       raf = W.requestAnimationFrame(frame);
     }
 
@@ -600,9 +589,58 @@
       var el = D.querySelector('.msg-body[data-tw="' + plan.id + '"]');
       if (!el) { if (++tries < 80) W.setTimeout(find, 50); return; }
       if (el.getAttribute('data-twdone') || el.getAttribute('data-twgo')) return;
+      // The very first message: browsers keep the page silent until the first click / key press. Typing it out
+      // before that would be mute and out of step, so wait for that first gesture, then type with sound.
+      if (plan.event === 'intro' && !muted && !live()) {
+        waitForGesture(el, plan);
+        return;
+      }
       reveal(el, plan, t0);
     })();
   }
+
+  var beginHint = null;
+  function hideBeginHint() { if (beginHint && beginHint.parentNode) beginHint.parentNode.removeChild(beginHint); beginHint = null; }
+  function waitForGesture(el, plan) {
+    el.setAttribute('data-twwait', '1');            // keeps the text hidden (the CSS failsafe would show it all after 4 s)
+    beginHint = D.createElement('div');
+    beginHint.id = 'esc-begin';
+    beginHint.textContent = 'Click anywhere or press any key to begin';
+    D.body.appendChild(beginHint);
+    var started = false;
+    function go() {
+      if (started) return;
+      started = true;
+      D.removeEventListener('pointerdown', onFirst, true);
+      D.removeEventListener('keydown', onFirst, true);
+      D.removeEventListener('touchstart', onFirst, true);
+      hideBeginHint();
+      el.removeAttribute('data-twwait');
+      if (el.getAttribute('data-twdone') || el.getAttribute('data-twgo')) return;
+      (plan.before || []).forEach(function (s) { play(s[0], s[1]); });   // the door slam the page could not play earlier
+      reveal(el, plan, W.performance.now());
+    }
+    function onFirst() {
+      unlock();                                      // inside the gesture: creates / resumes the audio
+      if (ctx && ctx.state !== 'running' && ctx.resume) {
+        var p = ctx.resume();
+        W.setTimeout(go, 350);                       // never wait long: just don't start the first letters in silence
+        if (p && p.then) p.then(go);
+      } else {
+        go();
+      }
+    }
+    D.addEventListener('pointerdown', onFirst, true);
+    D.addEventListener('keydown', onFirst, true);
+    D.addEventListener('touchstart', onFirst, true);
+    waitCancel = function () {
+      D.removeEventListener('pointerdown', onFirst, true);
+      D.removeEventListener('keydown', onFirst, true);
+      D.removeEventListener('touchstart', onFirst, true);
+      hideBeginHint();
+    };
+  }
+  var waitCancel = null;
 
   /* ───────────────────────── animations driven by the turn ───────────────────────── */
   function later(ms, fn) { W.setTimeout(function () { try { fn(); } catch (e) {} }, Math.max(0, ms)); }
@@ -675,10 +713,13 @@
   ESC.run = function (plan) {
     finishAll();
     stopScribble();
+    if (waitCancel) { waitCancel(); waitCancel = null; }
     if (!plan || !plan.id || seen[plan.id]) return;
     seen[plan.id] = 1;
 
     if (plan.theme) setTheme(plan.theme);
+    if (plan.event === 'intro') musMoodSet(1, 2.5);              // new game: the music comes back up
+    else if (plan.event === 'game_lost') musMoodSet(0.3, 3);    // the candle goes out: the music sinks
     if (plan.event === 'intro') { ambWant = true; ambStart(); }
     else if (plan.event === 'game_lost') { W.setTimeout(function () { ambWant = false; ambStop(1.2); }, 1800); }
     else if (plan.event === 'game_won') { W.setTimeout(function () { ambWant = false; ambStop(3); }, (plan.twStart || 0) + (plan.twMs || 0) + 2500); }
@@ -688,12 +729,17 @@
     else if (plan.event === 'intro') { tenActive = true; tenStop(1); tenLeft = plan.left || 0; tenMax = plan.max || 0; }
     else if (typeof plan.left === 'number') { tenActive = true; tensionSet(plan.left, plan.max); }
     runAnimations(plan);
-    if (plan.tw) play('unroll', 30);
+    // (the old scroll-unrolling scratch sound was removed: only real key-taps play while the message types)
 
     (plan.before || []).forEach(function (s) { play(s[0], s[1]); });
     var afterBase = (plan.twStart || 0) + (plan.twMs || 0);
     (plan.after || []).forEach(function (s) { play(s[0], afterBase + s[1]); });
 
+    if (plan.event === 'game_won') {
+      // safety net: even if the typewriter never starts, the end screen still shows up
+      endFailsafe = W.setTimeout(releaseEnd, (plan.twStart || 0) + (plan.twMs || 0) + 6000);
+      if (!plan.tw || reduceMotion) releaseEnd();
+    }
     if (plan.tw && !reduceMotion) startTypewriter(plan);
     else if (plan.tw) {
       // reduced motion: no typing animation – just reveal the text
@@ -704,19 +750,15 @@
 
   /* ───────────────────────── global listeners ───────────────────────── */
   function onKey(e) {
+    startMusic();   // any key press counts as the "first gesture" browsers need before audio may start
     var ta = e.target;
     if (!ta || ta.tagName !== 'TEXTAREA' || !ta.closest || !ta.closest('[data-testid="stChatInput"]')) return;
     unlock();
-    if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
+    // the player's own typing: a key-tap for every letter, number, space and backspace
     var k = e.key;
-    if (k === 'Enter') {
-      if (e.shiftKey) { play('key'); return; }
-      if (ta.value.trim()) { play('enter'); startScribble(); }
-      return;
-    }
-    if (k === 'Backspace' || k === 'Delete') { if (ta.value) play('back'); return; }
-    if (k === ' ') { play('space'); return; }
-    if (k && k.length === 1) play('key');
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (k === ' ') play('keySpace');
+    else if (k === 'Backspace' || k === 'Delete' || (k && k.length === 1)) play('key');
   }
 
   function onPointer() { unlock(); }
@@ -736,7 +778,6 @@
     if (!b || b.id === 'esc-sound-toggle') return;
     if (b.closest('[data-testid="stChatInput"]')) {
       var ta = b.closest('[data-testid="stChatInput"]').querySelector('textarea');
-      if (ta && ta.value.trim()) { play('enter'); startScribble(); }
       return;
     }
     if (b.closest('.st-key-quick_actions')) { play('click'); startScribble(); return; }
@@ -748,6 +789,7 @@
     play('click');
   }
 
+  startMusic();   // starts at once if the browser allows it; otherwise the first key press / click starts it
   D.addEventListener('keydown', onKey, true);
   D.addEventListener('pointerdown', onPointer, true);
   D.addEventListener('touchstart', onPointer, true);
@@ -758,6 +800,11 @@
   var ICON_OFF = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4z" fill="currentColor" fill-opacity=".25"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>';
 
   var CSS = '' +
+    '.msg-body[data-tw][data-twwait]{opacity:0 !important;animation:none !important;}' +
+    '#esc-begin{position:fixed;left:50%;bottom:6.5rem;transform:translateX(-50%);z-index:1001;padding:.55rem 1.1rem;border-radius:999px;' +
+    'background:rgba(30,20,12,.88);color:#f0d58a;border:1px solid rgba(201,162,74,.7);font:italic 1rem Georgia,serif;letter-spacing:.02em;' +
+    'box-shadow:0 6px 20px rgba(0,0,0,.45);pointer-events:none;animation:esc-begin-pulse 1.8s ease-in-out infinite;}' +
+    '@keyframes esc-begin-pulse{0%,100%{opacity:.75}50%{opacity:1}}' +
     '#esc-sound-toggle{position:fixed;top:3.6rem;right:1.1rem;z-index:1001;width:40px;height:40px;border-radius:50%;' +
     'display:grid;place-items:center;cursor:pointer;color:#2a160a;border:1px solid #7a5a1c;' +
     'background:radial-gradient(circle at 35% 30%,#fff0bf,#e6c870 30%,#c9a24a 62%,#7a5a1c);' +
@@ -765,6 +812,7 @@
     '#esc-sound-toggle:hover{transform:scale(1.08) rotate(-4deg);filter:brightness(1.1);}' +
     '#esc-sound-toggle:active{transform:scale(.94);}' +
     '#esc-sound-toggle.off{filter:grayscale(.85) brightness(.7);}' +
+    '#esc-sound-toggle.err{box-shadow:0 0 0 3px #c0392b,0 3px 10px rgba(0,0,0,.55);}' +
     '#esc-vol-toggle{position:fixed;top:calc(3.6rem + 46px);right:1.45rem;z-index:1001;width:30px;height:30px;border-radius:50%;' +
     'display:grid;place-items:center;cursor:pointer;color:#e6c870;border:1px solid #7a5a1c;background:#2b1810;padding:0;' +
     'box-shadow:0 2px 8px rgba(0,0,0,.5);transition:transform .15s,filter .15s;}' +
@@ -802,18 +850,19 @@
   btn.type = 'button';
   function paintBtn() {
     btn.innerHTML = muted ? ICON_OFF : ICON_ON;
-    btn.className = muted ? 'off' : '';
+    btn.className = (muted ? 'off' : '') + (musErr ? ' err' : '');
     var label = muted ? 'Sound off \u2013 click to turn on' : 'Sound on \u2013 click to mute';
+    if (musErr) label = 'Music file not found \u2013 open http://localhost:8501/app/static/escape_bgm.mp3 to check';
     btn.title = label; btn.setAttribute('aria-label', label);
   }
   paintBtn();
   btn.addEventListener('click', function () {
     muted = !muted;
     try { W.localStorage.setItem(LS_KEY, muted ? 'off' : 'on'); } catch (e) {}
-    if (muted) { stopScribble(); ambStop(0.3); tenStop(0.3); }
+    if (muted) { stopScribble(); ambStop(0.3); tenStop(0.3); stopMusic(0.4); }
     paintBtn();
     unlock();
-    if (!muted) { play('chime'); ambStart(); if (tenActive && tenLeft) tensionSet(tenLeft, tenMax); }
+    if (!muted) { if (!music.paused) musFadeTo(1.5); play('chime'); ambStart(); if (tenActive && tenLeft) tensionSet(tenLeft, tenMax); }
   });
   D.body.appendChild(btn);
 
@@ -825,7 +874,8 @@
   volBtn.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>';
   var panel = D.createElement('div');
   panel.id = 'esc-vol';
-  panel.innerHTML = '<label>Effects <span id="esc-vol-sfx-v"></span></label><input id="esc-vol-sfx" type="range" min="0" max="100" aria-label="Effects volume">' +
+  panel.innerHTML = '<label>Music <span id="esc-vol-mus-v"></span></label><input id="esc-vol-mus" type="range" min="0" max="100" aria-label="Music volume">' +
+                    '<label>Effects <span id="esc-vol-sfx-v"></span></label><input id="esc-vol-sfx" type="range" min="0" max="100" aria-label="Effects volume">' +
                     '<label>Ambience <span id="esc-vol-amb-v"></span></label><input id="esc-vol-amb" type="range" min="0" max="100" aria-label="Ambience volume">';
   function saveVol(key, v) { try { W.localStorage.setItem(key, String(v)); } catch (e) {} }
   function bindSlider(id, get, set) {
@@ -834,6 +884,10 @@
     inp.addEventListener('input', function () { out.textContent = inp.value + '%'; set(inp.value / 100); });
     return inp;
   }
+  bindSlider('esc-vol-mus', function () { return musVol; }, function (v) {
+    musVol = v; saveVol(LS_MUS, v);
+    if (!music.paused) musFadeTo(0.2);
+  });
   var sfxInp = bindSlider('esc-vol-sfx', function () { return sfxVol; }, function (v) {
     sfxVol = v; saveVol(LS_SFX, v);
     if (master) master.gain.setTargetAtTime(0.9 * v, ctx.currentTime, 0.03);
@@ -854,7 +908,10 @@
   D.body.appendChild(panel);
 
   ESC.destroy = function () {
-    stopScribble(); finishAll(); ambStop(0.1); tenStop(0.1);
+    stopScribble(); finishAll(); ambStop(0.1); tenStop(0.1); if (waitCancel) waitCancel();
+    if (musFade) { W.clearInterval(musFade); musFade = null; }
+    try { music.pause(); music.removeAttribute('src'); music.load(); } catch (e) {}
+    D.removeEventListener('visibilitychange', onVisibility);
     D.removeEventListener('keydown', onKey, true);
     D.removeEventListener('pointerdown', onPointer, true);
     D.removeEventListener('touchstart', onPointer, true);

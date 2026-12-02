@@ -179,8 +179,19 @@ def render_end_banner(status: str, turns_left: int, delay_ms: int = 0, stats: di
                 + f'</div><div class="stars" aria-label="{stats["stars"]} out of 3 stars">{_stars(stats["stars"])}</div>'
                 + f'<div class="rank">{["", "Lucky Escapee", "Sharp Investigator", "Master Detective"][stats["stars"]]}</div>'
             )
+        # On the winning turn the banner AND the "Enter the study again" button are held back (class "hold")
+        # until the browser has finished typing the Game Master's last letter; escape_fx.js then releases them.
+        # (A fixed CSS delay started too early, because the typing only starts once the sound script loads.)
+        held = bool(delay_ms)
+        hold = ("<style>"
+                ".stApp .st-key-replay_zone{animation:lo-reveal .8s ease-out .7s both;}"
+                ".stApp:has(.banner.hold) .st-key-replay_zone,"
+                ".banner.hold, .banner.hold *, .banner.hold *::before, .banner.hold *::after"
+                "{animation-play-state:paused !important;}"
+                "</style>" if held else "")
         _html(f"""
-        <div class="banner victory" style="--bd:{int(delay_ms)}ms">
+        {hold}
+        <div class="banner victory{' hold' if held else ''}">
           {_sparks()}
           <div class="stamp">ESCAPED</div>
           <h2>The door swings open.</h2>
@@ -315,7 +326,7 @@ def render_sidebar(game: dict, stages: list[str], on_hint, on_restart, max_slots
                 <code>try code 1234</code><br><br>
                 Every action burns one turn. Hints escalate from a nudge to the full answer.<br><br>
                 The Game Master types out each reply. Click the text to skip the typing.
-                The speaker button (top right) turns the sound on or off.
+                Soft music plays while you explore. The speaker button (top right) turns the sound on or off, and the sliders under it set the volume.
                 </div>""")
 
         st.write("")

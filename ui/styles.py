@@ -381,6 +381,14 @@ html, body, .stApp, .stMarkdown, p, li{font-family:var(--f-body);}
   box-shadow:0 0 0 1px rgba(201,162,74,.15), 0 0 24px rgba(232,169,72,.18), 0 8px 20px rgba(0,0,0,.7);}
 .st-key-relight_zone .stButton > button:hover{color:#fff3d1; box-shadow:0 0 0 1px var(--brass), 0 0 34px rgba(255,170,70,.45), 0 8px 20px rgba(0,0,0,.7);}
 
+/* "Enter the study again": keep the button (and its label) centred under the banner */
+.stApp .st-key-replay_zone{display:flex; flex-direction:column; align-items:center; width:100%;}
+.stApp .st-key-replay_zone > div,
+.stApp .st-key-replay_zone [data-testid="stElementContainer"],
+.stApp .st-key-replay_zone .stButton{width:100%; display:flex; justify-content:center;}
+.stApp .st-key-replay_zone .stButton > button{width:100%; max-width:340px; margin:0 auto; display:flex; justify-content:center; align-items:center;}
+.stApp .st-key-replay_zone .stButton > button p{display:flex; align-items:center; justify-content:center; text-align:center; width:100%; margin:0;}
+
 /* the rest of the room goes dark too */
 .stApp:has(.lo-overlay) [data-testid="stMainBlockContainer"],
 .stApp:has(.lo-overlay) [data-testid="stMain"] .block-container{z-index:auto;}
