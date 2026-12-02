@@ -1,9 +1,11 @@
 import html
+import random
 import re
 
 import streamlit as st
 
 from ui.icons import icon
+from ui.themes import LIGHT_NOUN, ROOM_NOUN
 
 # Streamlit's own avatar slot only takes emoji/images, so it's hidden in CSS and
 # the vintage SVG medallions below are drawn inside the bubbles instead.
@@ -45,11 +47,13 @@ SWASH_SVG = """
 </svg>
 """
 
-def render_header(stages: list[str], stage: int, case_no: str = "No. 47-1927") -> None:
+def render_header(stages: list[str], stage: int, case_no: str = "No. 47-1927", just_solved: bool = False) -> None:
     tabs = []
     for i, name in enumerate(stages):
         if i < stage:
             cls, ic = "done", icon("check")
+            if just_solved and i == stage - 1:
+                cls += " just-done"  # check mark pops + tab flashes
         elif i == stage:
             cls, ic = "current", icon("compass_star")
         else:
@@ -71,7 +75,7 @@ def render_header(stages: list[str], stage: int, case_no: str = "No. 47-1927") -
 
 
 # ───────────────────────── chat feed ─────────────────────────
-def render_message(msg: dict) -> None:
+def render_message(msg: dict, fresh: dict | None = None) -> None:
     """
     msg = {
       "role": "gm" | "player",
@@ -80,10 +84,20 @@ def render_message(msg: dict) -> None:
       "unlocks": [{"kind": "item"|"clue", "label": str}],   # optional
       "hint_tier": 1|2|3 | None,                              # optional
     }
+    fresh = the effects plan (ui/effects.py) when this is the newest Game Master message.
+            It switches on the typewriter text and the per-event animations.
     """
     is_gm = msg["role"] == "gm"
     turn = msg.get("turn")
     turn_html = f'<span class="turn">TURN {turn:02d}</span>' if turn else ""
+
+    # typewriter + animation hooks (only for the newest message, so old ones never replay)
+    tw_id = fresh["id"] if fresh and fresh.get("tw") else None
+    body_attrs = f' tw" data-tw="{tw_id}' if tw_id else ""
+    event = (fresh or {}).get("event")
+    extra_cls = " wrong" if event == "wrong_attempt" else (" solved" if event in ("puzzle_solved", "game_won") else "")
+    end_ms = int((fresh or {}).get("endMs", 0)) if fresh else 0
+    fx_style = f' style="--d:{end_ms}ms"' if fresh else ""
 
     with st.chat_message("assistant" if is_gm else "user"):
         if not is_gm:
@@ -101,43 +115,84 @@ def render_message(msg: dict) -> None:
         if tier:
             body = (
                 f'<div class="hint-card"><div class="tier">{icon("envelope")} {TIER_NAMES.get(tier, "Hint")} {_pips(tier)}</div>'
-                f'<div class="msg-body">{_rich(msg["text"])}</div></div>'
+                f'<div class="msg-body{body_attrs}">{_rich(msg["text"])}</div></div>'
             )
             tag = "The Game Master leans in…"
         else:
-            body = f'<div class="msg-body">{_rich(msg["text"])}</div>'
+            body = f'<div class="msg-body{body_attrs}">{_rich(msg["text"])}</div>'
             tag = "The Game Master"
 
         chips = ""
         if msg.get("unlocks"):
-            chips = '<div class="unlocks">' + "".join(
-                f'<span class="unlock {u["kind"]}">'
+            chip_delay = f' style="--d:{end_ms + 250}ms"' if fresh else ""
+            chips = f'<div class="unlocks"{chip_delay}>' + "".join(
+                f'<span class="unlock {"note" if u["kind"] == "clue" else u["kind"]}" style="--i:{n}">'
                 f'{icon("key") + " Added to kit" if u["kind"] == "item" else icon("quill") + " Noted"}: {html.escape(u["label"])}</span>'
-                for u in msg["unlocks"]
+                for n, u in enumerate(msg["unlocks"])
             ) + "</div>"
 
         _html(f"""
-        <div class="msg-gm">
+        <div class="msg-gm{extra_cls}"{fx_style}>
           <div class="msg-tag"><span class="seal">{GM_SEAL}</span><span class="who">{tag}</span>{turn_html}</div>
           {body}{chips}
           <div class="scroll-orn">❦</div>
         </div>""")
 
 
-def render_end_banner(status: str, turns_left: int) -> None:
+def _sparks(n: int = 24) -> str:
+    """Gold confetti that falls once when the player escapes."""
+    rng = random.Random(11)
+    colors = ["#f0d58a", "#c9a24a", "#fff3d1", "#e8a948"]
+    return "".join(
+        f'<i class="spark" style="--x:{rng.randint(4, 96)}%;--sd:{rng.uniform(0, 1.4):.2f}s;'
+        f'--sr:{rng.randint(-40, 40)}deg;--sc:{rng.choice(colors)}"></i>'
+        for _ in range(n)
+    )
+
+
+def _stars(n: int) -> str:
+    return "".join(f'<span class="st{"" if i < n else " off"}" style="--i:{i}">★</span>' for i in range(3))
+
+
+def _clock(seconds: float) -> str:
+    seconds = max(0, int(seconds))
+    return f"{seconds // 60}:{seconds % 60:02d}"
+
+
+def render_end_banner(status: str, turns_left: int, delay_ms: int = 0, stats: dict | None = None,
+                      theme: str = "study") -> None:
+    """delay_ms holds the banner back until the typewriter has finished the last message.
+    stats = {"turns_used", "max_turns", "hints", "seconds", "stars"} for the win screen (optional)."""
+    place = ROOM_NOUN.get(theme, "study")
+    light = LIGHT_NOUN.get(theme, "candle")
     if status == "won":
+        stats_html = ""
+        if stats:
+            cells = [
+                (f'{stats["turns_used"]}/{stats["max_turns"]}', "Turns used"),
+                (str(stats["hints"]), "Hints used"),
+                (_clock(stats["seconds"]), "Time"),
+            ]
+            stats_html = (
+                '<div class="stats">'
+                + "".join(f'<div class="stat" style="--i:{i}"><b>{v}</b><small>{k}</small></div>' for i, (v, k) in enumerate(cells))
+                + f'</div><div class="stars" aria-label="{stats["stars"]} out of 3 stars">{_stars(stats["stars"])}</div>'
+                + f'<div class="rank">{["", "Lucky Escapee", "Sharp Investigator", "Master Detective"][stats["stars"]]}</div>'
+            )
         _html(f"""
-        <div class="banner victory">
+        <div class="banner victory" style="--bd:{int(delay_ms)}ms">
+          {_sparks()}
           <div class="stamp">ESCAPED</div>
           <h2>The door swings open.</h2>
           <p>Cool night air rushes in. You slipped out with <b>{turns_left}</b> turn{"s" if turns_left != 1 else ""} to spare.</p>
+          {stats_html}
         </div>""")
     elif status == "lost":
-        _html("""
+        _html(f"""
         <div class="banner defeat">
           <div class="stamp">LOCKED IN</div>
-          <h2>The last candle gutters out.</h2>
-          <p>Darkness settles over the study. The secrets keep themselves… for now.</p>
+          <h2>The last {light} gutters out.</h2>
+          <p>Darkness settles over the {place}. The secrets keep themselves… for now.</p>
         </div>""")
 
 
@@ -149,7 +204,7 @@ SMOKE_SVG = """
 """
 
 
-def render_lights_out(animate: bool = True) -> None:
+def render_lights_out(animate: bool = True, theme: str = "study") -> None:
     """Defeat sequence: flame flickers → snuffs out → smoke rises → room goes dark → message fades in.
     animate=False renders the final dark state instantly (used on later reruns)."""
     _html(f"""
@@ -166,76 +221,19 @@ def render_lights_out(animate: bool = True) -> None:
         </div>
         <div class="lo-msg">
           <div class="lo-stamp">LOCKED IN</div>
-          <h2>The last candle gutters out.</h2>
-          <p>Darkness swallows the study. Somewhere in the black, the lock keeps its secret.</p>
+          <h2>The last {LIGHT_NOUN.get(theme, "candle")} gutters out.</h2>
+          <p>Darkness swallows the {ROOM_NOUN.get(theme, "study")}. Somewhere in the black, the lock keeps its secret.</p>
         </div>
       </div>
     </div>""")
 
 
-_MOTE_SPECS = [
-    (8, 3, 13, 0, 22, 0.45),
-    (16, 4, 16, 2, -26, 0.38),
-    (25, 2.5, 11, 4, 18, 0.50),
-    (34, 3.5, 15, 1, -20, 0.35),
-    (43, 4.5, 18, 5, 30, 0.42),
-    (52, 3, 12, 3, -24, 0.48),
-    (61, 2.5, 14, 6, 20, 0.40),
-    (70, 4, 17, 2.5, -28, 0.36),
-    (79, 3, 13, 4.5, 24, 0.46),
-    (88, 3.5, 15, 1.5, -18, 0.42),
-    (94, 2.5, 12, 3.5, 16, 0.38),
-]
-
-
-def render_ambient_layer(low_turns: bool, status: str) -> None:
-    """Floating dust motes in candlelight, plus pulsing urgency vignette when turns are low."""
-    if status == "lost":
-        return
-    motes = "".join(
-        f'<span class="er-mote" style="--x:{x}%;--sz:{sz}px;--dur:{dur}s;--del:-{d}s;--drift:{dr}px;--op:{op}"></span>'
-        for x, sz, dur, d, dr, op in _MOTE_SPECS
-    )
-    urgency = '<div class="er-urgency-vignette"></div>' if (low_turns and status == "playing") else ""
-    _html(f'<div class="er-motes" aria-hidden="true">{motes}</div>{urgency}')
-
-
-def render_situation_fx(event: str | None) -> None:
-    """Trigger a non-blocking visual animation matching the current game event."""
-    if not event:
-        return
-    if event == "puzzle_solved":
-        _html(f"""
-        <div class="sit-fx sit-solved" aria-hidden="true">
-          <div class="sit-flash"></div>
-          <div class="sit-toast">{icon("lock_open")}<span>Lock Unlatched!</span></div>
-        </div>""")
-    elif event == "wrong_attempt":
-        _html(f"""
-        <div class="sit-fx sit-wrong" aria-hidden="true">
-          <div class="sit-flash"></div>
-          <div class="sit-toast">{icon("lock")}<span>The Mechanism Holds Fast</span></div>
-        </div>""")
-    elif event == "hint":
-        _html(f"""
-        <div class="sit-fx sit-hint" aria-hidden="true">
-          <div class="sit-flash"></div>
-          <div class="sit-toast">{icon("candle")}<span>A Whisper in the Candlelight…</span></div>
-        </div>""")
-    elif event == "explore":
-        _html("""
-        <div class="sit-fx sit-explore" aria-hidden="true">
-          <div class="sit-flash"></div>
-        </div>""")
-
-
-def render_victory_fx(animate: bool = True) -> None:
-    """Moonlight & dawn beam streaming through the opened study door."""
-    cls = "win-fx" if animate else "win-fx settled"
-    _html(f'<div class="{cls}" aria-hidden="true"><div class="win-beam"></div></div>')
-
-
 # ───────────────────────── sidebar ─────────────────────────
+def _sync_theme() -> None:
+    """Remember the chosen theme in the URL (?theme=dark) so a browser refresh keeps it."""
+    st.query_params["theme"] = "dark" if st.session_state.get("dark_mode") else "light"
+
+
 def render_sidebar(game: dict, stages: list[str], on_hint, on_restart, max_slots: int = 6) -> None:
     with st.sidebar:
         _html("""
@@ -260,6 +258,8 @@ def render_sidebar(game: dict, stages: list[str], on_hint, on_restart, max_slots
         cells = []
         for i, name in enumerate(stages):
             cls = "open" if i < game["stage"] else ("current" if i == game["stage"] else "")
+            if cls == "open" and i == game["stage"] - 1 and game.get("just_solved"):
+                cls += " just-opened"  # shackle wiggles when a lock has just been opened
             ic = icon("lock_open" if i < game["stage"] else "lock")
             cells.append(f'<div class="lock {cls}" title="{html.escape(name)}">{ic}<small>{html.escape(name.replace("The ", ""))}</small></div>')
         _html(f'<div class="kit-label"><span>{icon("lock")} Locks Opened</span><span class="v">{min(game["stage"], len(stages))} / {len(stages)}</span></div>'
@@ -313,26 +313,15 @@ def render_sidebar(game: dict, stages: list[str], on_hint, on_restart, max_slots
                 <code>look around</code> <code>examine the desk</code><br>
                 <code>take the bookmark</code> <code>use matchbox</code><br>
                 <code>try code 1234</code><br><br>
-                Every action burns one turn. Hints escalate from a nudge to the full answer.
+                Every action burns one turn. Hints escalate from a nudge to the full answer.<br><br>
+                The Game Master types out each reply. Click the text to skip the typing.
+                The speaker button (top right) turns the sound on or off.
                 </div>""")
 
         st.write("")
-        with st.container(key="audio_zone"):
-            with st.expander("Atmosphere & Audio", expanded=False):
-                music_on = st.session_state.get("audio_music", True)
-                amb_on = st.session_state.get("audio_ambience", True)
-                active = (music_on or amb_on) and game["status"] != "lost"
-                label = "Moonlight Sonata · Hearth" if (music_on and amb_on) else ("Moonlight Sonata" if music_on else ("Study Hearth" if amb_on else "Muted"))
-                _html(
-                    f'<div class="audio-pill{" on" if active else ""}">'
-                    f'<span>{label}</span>'
-                    f'<span class="eq-bars"><span></span><span></span><span></span></span>'
-                    f'</div>'
-                )
-                st.toggle("Background Music", value=True, key="audio_music")
-                st.toggle("Fireplace Ambience", value=True, key="audio_ambience")
-                st.toggle("Sound Effects", value=True, key="audio_sfx")
-                st.slider("Volume", min_value=0.0, max_value=1.0, value=0.65, step=0.05, key="audio_volume")
+        with st.container(key="theme_zone"):
+            st.toggle("Dark Mode", key="dark_mode", on_change=_sync_theme,
+                      help="Dark scrolls and darker paper, easier on the eyes at night.")
 
         st.write("")
         with st.container(key="restart_zone"):

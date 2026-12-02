@@ -69,7 +69,7 @@ class GameMaster:
     def client(self):
         if self._client is None:
             # Reads OPENAI_API_KEY and (optionally) OPENAI_BASE_URL from the environment / .env
-            self._client = OpenAI()
+            self._client = OpenAI(timeout=30, max_retries=1)  # never hang the game on a slow AI
         return self._client
 
     def respond(self, result, player_text):

@@ -132,6 +132,16 @@ ICONS: dict[str, str] = {
       <rect x="14" y="14" width="4" height="4" rx=".6"/>
       <path d="M8 22.5h16" stroke-width=".7" opacity=".55"/>
     """,
+    # crescent moon + a little star (dark mode)
+    "moon": """
+      <path d="M24.5 20.2A11 11 0 0 1 11.8 7.5a11 11 0 1 0 12.7 12.7z"/>
+      <path d="M23.5 5v4.4M21.3 7.2h4.4" stroke-width="1.2"/>
+    """,
+    # sun with rays (light mode)
+    "sun": """
+      <circle cx="16" cy="16" r="5.5"/>
+      <path d="M16 3.5v3M16 25.5v3M3.5 16h3M25.5 16h3M7.2 7.2l2.1 2.1M22.7 22.7l2.1 2.1M24.8 7.2l-2.1 2.1M9.3 22.7l-2.1 2.1"/>
+    """,
 }
 
 

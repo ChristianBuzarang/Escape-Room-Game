@@ -1,0 +1,49 @@
+ESCAPE ROOM TEMPLATE (anything above the first label is ignored)
+Rules: every puzzle starts with "PUZZLE ID:". Labels must be at the start of a line.
+SOLUTION can list several accepted answers separated by "|".
+REQUIRES lists puzzle IDs that must be solved first, or "none".
+Add the line "FINAL: yes" inside the one puzzle that lets the player escape.
+QUICK ACTIONS (optional) are up to 4 buttons shown at the start, separated by "|".
+
+ROOM NAME: The Captain's Cabin
+
+INTRO: The hatch slams shut and the floor sways beneath your feet. You are locked inside the cabin of the Wandering Gull, a ship adrift in thick grey fog, its captain nowhere to be found. A lantern swings from a beam, a battered sea chest sits beneath the porthole, and an open logbook lies on the desk. Somewhere in this cabin is the way out.
+
+QUICK ACTIONS: Look around | Read the logbook | Examine the sea chest | Look out the porthole
+
+PUZZLE ID: p1
+TITLE: The Logbook Riddle
+DESCRIPTION: The captain's logbook lies open on the desk. The final entry reads: "Three storms weathered, seven ports visited, two mutinies survived. The chest remembers the count." Beneath the porthole, a heavy sea chest is fastened with a brass lock that has three number wheels.
+SOLUTION: 372 | 3 7 2
+REQUIRES: none
+REWARD: Rusty Compass
+SUCCESS: The three wheels click into place and the chest lid creaks open. Inside are a rusty compass and a folded star chart stained with salt.
+HINT 1: The logbook entry lists a few things the captain counted. What are they?
+HINT 2: The chest lock has three wheels. Use the numbers from the logbook entry, in the order they are written.
+HINT 3: Three storms, seven ports, two mutinies: the code is 372.
+WRONG: The wheels spin but the lock refuses to open. The count is not right.
+
+PUZZLE ID: p2
+TITLE: The Star Chart
+DESCRIPTION: The salt-stained star chart shows four constellations: the Whale, the Anchor, the Gull and the Crown. A line scribbled in the margin reads: "Follow the bird home." On the wall hang four brass dials, each engraved with one constellation, and behind one of them a hidden panel waits to be released.
+SOLUTION: gull | the gull | the gull dial
+REQUIRES: p1
+REWARD: Brass Spyglass
+SUCCESS: The Gull dial turns with a soft click and a hidden panel slides open in the wall. Inside rests a polished brass spyglass.
+HINT 1: The note in the margin of the chart mentions a bird. Is any constellation a bird?
+HINT 2: Only one of the four constellations is a bird.
+HINT 3: The bird is the Gull. Turn the Gull dial.
+WRONG: You turn that dial, but nothing happens. The wall stays silent.
+
+PUZZLE ID: p3
+TITLE: The Fogbound Signal
+DESCRIPTION: The hatch is sealed by a lock with five lettered wheels. Pinned beneath the lantern, a note reads: "Every sailor longs to reach me. Read my name where the fog hides it." Through the porthole you can make out the faint shape of a distant ship, its stern too far away to read with the naked eye.
+SOLUTION: haven
+REQUIRES: p2
+FINAL: yes
+REWARD: Hatch Key
+SUCCESS: Through the spyglass the fog parts just enough to read the name painted on the distant ship's stern. You set the five wheels and the hatch swings open to fresh sea air.
+HINT 1: The note says to read a name that the fog hides. What could help you see something far away?
+HINT 2: Use the spyglass at the porthole and read the name on the distant ship's stern.
+HINT 3: The ship is named HAVEN. Set the five wheels to spell HAVEN.
+WRONG: The wheels turn but the hatch stays firmly shut. That is not the name.
