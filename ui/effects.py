@@ -1,8 +1,9 @@
-"""Sound effects + typewriter text.
+"""Background music, sound effects + typewriter text.
 
 How it works (so you can tweak it):
-  * ui/escape_fx.js holds a tiny browser-side engine. Every sound is synthesised with the
-    Web Audio API, so there are NO audio files to download or ship.
+  * ui/escape_fx.js holds a tiny browser-side engine. It plays one looping music track
+    (static/escape_bgm.mp3) and synthesises the room sounds with the Web Audio API.
+    Typing / key-press / "writing" sounds were removed on purpose.
   * plan_for_turn() decides WHICH sounds belong to a turn (dial clicks, opening a book, a
     rattling lock, ...) from what the player typed and what the game engine reported.
   * inject_effects() hands that plan to the browser. The engine plays the sounds and types the
@@ -16,9 +17,18 @@ from pathlib import Path
 
 import streamlit as st
 
-_JS = (Path(__file__).parent / "escape_fx.js").read_text(encoding="utf-8")
-_VERSION = sha1(_JS.encode("utf-8")).hexdigest()[:10]
-_ENGINE = _JS.replace("__V__", _VERSION)
+_JS_PATH = Path(__file__).parent / "escape_fx.js"
+_cache = {"mtime": None, "version": "", "engine": ""}
+
+
+def _engine() -> tuple[str, str]:
+    """(version, script). Re-read whenever escape_fx.js changes, so edits show up without restarting Streamlit."""
+    mtime = _JS_PATH.stat().st_mtime
+    if _cache["mtime"] != mtime:
+        js = _JS_PATH.read_text(encoding="utf-8")
+        version = sha1(js.encode("utf-8")).hexdigest()[:10]
+        _cache.update(mtime=mtime, version=version, engine=js.replace("__V__", version))
+    return _cache["version"], _cache["engine"]
 
 DIAL_MS = 800          # length of the dial-clicking sound (matches S.dial in escape_fx.js)
 LIGHTS_OUT_SNUFF_MS = 2150   # the flame dies at about this moment of the lights-out animation
@@ -183,9 +193,10 @@ def inject_effects(plan=None) -> None:
     if plan:
         public = {k: plan[k] for k in ("id", "tw", "twStart", "twMs", "before", "after", "event", "theme", "left", "max", "item")
                   if k in plan}
+    version, engine = _engine()
     doc = (
-        _TEMPLATE.replace("__V__", _VERSION)
-        .replace("__ENGINE__", json.dumps(_ENGINE).replace("</", "<\\/"))
+        _TEMPLATE.replace("__V__", version)
+        .replace("__ENGINE__", json.dumps(engine).replace("</", "<\\/"))
         .replace("__PLAN__", json.dumps(public))
     )
     try:

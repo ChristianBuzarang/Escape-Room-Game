@@ -8,3 +8,6 @@ font = "serif"
 
 [client]
 toolbarMode = "minimal"
+
+[server]
+enableStaticServing = true            # lets the app serve static/escape_bgm.mp3
