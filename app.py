@@ -9,6 +9,7 @@ from ui.components import (
     render_header,
     render_lights_out,
     render_message,
+    render_loader,
     render_quick_actions,
     render_sidebar,
 )
@@ -96,8 +97,10 @@ with st.container(key="theme_zone"):
     )
 
 if pending:
-    with st.spinner("The Game Master is setting up the room"):
-        start_game(pending)
+    loading = st.empty()
+    render_loader(loading, "The Game Master is setting up the room")
+    start_game(pending)
+    loading.empty()
 
 # ───────────────────────── room picker ─────────────────────────
 if st.session_state.screen == "lobby":
@@ -217,22 +220,23 @@ inject_effects(plan)  # after the feed, so the message it animates is already on
 
 # ───────────────────────── Game Master reply ─────────────────────────
 # Runs only on the locked run drawn above (player's message already on the page, controls disabled).
+# The chat box was already sent disabled; the dialog also covers the page until the reply is in.
 if st.session_state.get("gm_pending"):
-    with st.container(key="gm_spinner"):
-        with st.spinner("The Game Master dips the quill"):
-            # No Streamlit calls between claiming the turn and unlocking: an interrupted run (e.g. the
-            # theme switch clicked mid-reply) then either leaves the turn queued for the next run or
-            # has already finished it, so a turn is never lost or generated twice.
-            kind, text = st.session_state.gm_pending
-            st.session_state.gm_pending = None
-            try:
-                reply = engine.get_hint(game) if kind == "hint" else engine.take_action(game, text)
-                st.session_state.messages.append(reply)
-            except Exception as exc:  # keep the game usable: drop the unanswered message so it can be retried
-                print(f"[turn error] {type(exc).__name__}: {exc}")
-                if st.session_state.messages and st.session_state.messages[-1]["role"] == "player":
-                    st.session_state.messages.pop()
-                st.session_state.gm_error = "The Game Master lost the thread. Please try that again."
-            finally:
-                st.session_state.gm_busy = False
+    loading = st.empty()
+    render_loader(loading)  # modal "thinking" dialog: covers the page, so nothing can be clicked or sent
+    # No Streamlit calls between claiming the turn and unlocking: an interrupted run (e.g. the
+    # theme switch clicked mid-reply) then either leaves the turn queued for the next run or
+    # has already finished it, so a turn is never lost or generated twice.
+    kind, text = st.session_state.gm_pending
+    st.session_state.gm_pending = None
+    try:
+        reply = engine.get_hint(game) if kind == "hint" else engine.take_action(game, text)
+        st.session_state.messages.append(reply)
+    except Exception as exc:  # keep the game usable: drop the unanswered message so it can be retried
+        print(f"[turn error] {type(exc).__name__}: {exc}")
+        if st.session_state.messages and st.session_state.messages[-1]["role"] == "player":
+            st.session_state.messages.pop()
+        st.session_state.gm_error = "The Game Master lost the thread. Please try that again."
+    finally:
+        st.session_state.gm_busy = False
     st.rerun()  # redraw with the reply and the controls unlocked

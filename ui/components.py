@@ -411,3 +411,40 @@ def render_quick_actions(actions: list[str], on_pick, disabled: bool = False) ->
         # keyed by position, not text: two suggestions with the same wording would otherwise collide
         for i, (col, a) in enumerate(zip(cols, actions)):
             col.button(a, key=f"qa_{i}", on_click=on_pick, args=(a,), disabled=disabled)
+
+
+# ───────────────────────── "the Game Master is thinking" dialog ─────────────────────────
+LOADER_TIPS = [
+    "Numbers written in a note are rarely there by accident.",
+    "Stuck? Ask for a hint. The first one is only a gentle nudge.",
+    "Read every label twice. Detectives miss what they skim.",
+    "Items you pick up can be used later: try \"use\" plus the item's name.",
+    "Every action burns one turn of the candle, so think before you type.",
+    "Plain words work best: \"examine the desk\", \"try code 1234\".",
+    "Order matters. Lightest to heaviest, oldest to newest, left to right.",
+    "Some locks take letters, others take numbers. Check which before you guess.",
+    "Click the Game Master's typing to skip straight to the end.",
+    "A wrong guess is still a clue: it tells you what the answer is not.",
+]
+
+
+def loader_html(title: str, tip: str) -> str:
+    """A modal card that covers the page while the Game Master writes (or a room is being set up):
+    a swaying magnifying glass, the title, and one detective tip. Clicks can't reach the page under it."""
+    return (
+        '<div class="esc-loader" role="alertdialog" aria-modal="true" aria-live="polite" aria-busy="true">'
+        '<div class="esc-loader-card">'
+        '<div class="esc-loader-stage" aria-hidden="true">'
+        '<span class="esc-loader-mark m1">?</span><span class="esc-loader-mark m2">✦</span>'
+        f'<div class="esc-loader-glass">{icon("magnifier")}</div>'
+        '<div class="esc-loader-shadow"></div>'
+        '</div>'
+        f'<div class="esc-loader-title">{html.escape(title)}<span class="esc-loader-dots">...</span></div>'
+        f'<div class="esc-loader-tip">{html.escape(tip)}</div>'
+        '</div></div>'
+    )
+
+
+def render_loader(slot, title: str = "The Game Master is thinking") -> None:
+    """Draw the loading dialog into a st.empty() slot (call slot.empty() when the work is done)."""
+    slot.markdown(loader_html(title, random.choice(LOADER_TIPS)), unsafe_allow_html=True)

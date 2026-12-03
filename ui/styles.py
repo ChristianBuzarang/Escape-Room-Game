@@ -903,18 +903,61 @@ THEME_CSS = "<style>" + """
 .stApp .st-key-theme_zone{
   position:fixed; left:-9999px; top:0; width:1px; height:1px; opacity:0; pointer-events:none; overflow:hidden;
 }
-.stApp:has(.st-key-gm_spinner [data-testid="stSpinner"]) [data-testid="stMainBlockContainer"],
-.stApp:has(.st-key-gm_spinner [data-testid="stSpinner"]) [data-testid="stMain"] .block-container{z-index:auto;}
-.stApp .st-key-gm_spinner{
-  position:fixed;
-  left:var(--esc-chat-left, 50%);
-  bottom:calc(var(--esc-chat-top-from-bottom, 9.4rem) + 12px);
-  z-index:999; width:auto !important; pointer-events:none;
-  text-align:left;
+/* ── "The Game Master is thinking" dialog (ui/components.py loader_html) ── */
+/* the page's content layers create stacking contexts; lift them while the dialog is up so it covers everything */
+.stApp:has(.esc-loader) [data-testid="stMainBlockContainer"],
+.stApp:has(.esc-loader) [data-testid="stMain"] .block-container,
+.stApp:has(.esc-loader) [data-testid="stMain"]{z-index:auto !important;}
+.stApp:has(.esc-loader) [data-testid="stBottom"],
+.stApp:has(.esc-loader) [data-testid="stChatInput"]{pointer-events:none !important;}
+.stApp:has(.esc-loader) #esc-theme-toggle, .stApp:has(.esc-loader) #esc-help-btn{pointer-events:none;}
+.esc-loader{
+  position:fixed; inset:0; z-index:1000050; display:grid; place-items:center; padding:1.5rem;
+  background:rgba(12,7,4,.72); cursor:progress;
+  animation:esc-loader-in .18s ease-out both;
 }
-.stApp .st-key-gm_spinner [data-testid="stSpinner"]{
-  background:transparent; border:none; box-shadow:none; padding:0;
-  text-shadow:0 2px 8px rgba(0,0,0,.85);
+@keyframes esc-loader-in{from{opacity:0}to{opacity:1}}
+.esc-loader-card{
+  width:min(380px, 92vw); padding:1.6rem 1.6rem 1.45rem; text-align:center; border-radius:14px;
+  background:linear-gradient(180deg,#2f1c12,#1a0f09); border:1px solid rgba(201,162,74,.55);
+  box-shadow:0 0 0 1px rgba(0,0,0,.6), 0 24px 60px rgba(0,0,0,.7), inset 0 1px 0 rgba(240,213,138,.12);
+}
+.esc-loader-stage{position:relative; width:132px; height:132px; margin:0 auto .6rem;}
+.esc-loader-glass{
+  position:absolute; left:50%; top:8px; width:92px; height:92px; margin-left:-46px; border-radius:50%;
+  display:grid; place-items:center; color:#2a160a;
+  background:radial-gradient(circle at 35% 30%,#fff0bf,#e6c870 32%,#c9a24a 64%,#7a5a1c);
+  box-shadow:0 6px 16px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.5);
+  transform-origin:50% 100%; animation:esc-glass-sway 1.5s ease-in-out infinite;
+}
+.esc-loader-glass .vi{width:60px; height:60px; stroke-width:1.7;}
+.esc-loader-shadow{
+  position:absolute; left:50%; bottom:10px; width:70px; height:9px; margin-left:-35px; border-radius:50%;
+  background:rgba(0,0,0,.55); animation:esc-glass-shadow 1.5s ease-in-out infinite;
+}
+@keyframes esc-glass-sway{
+  0%,100%{transform:translateY(0) rotate(-9deg)}
+  25%{transform:translateY(-7px) rotate(0deg)}
+  50%{transform:translateY(0) rotate(9deg)}
+  75%{transform:translateY(-7px) rotate(0deg)}
+}
+@keyframes esc-glass-shadow{0%,50%,100%{transform:scaleX(1); opacity:.6} 25%,75%{transform:scaleX(.78); opacity:.35}}
+.esc-loader-mark{position:absolute; font-family:var(--f-label); color:var(--brass-hi); opacity:0;
+  animation:esc-mark-float 2.4s ease-out infinite;}
+.esc-loader-mark.m1{right:4px; top:18px; font-size:1.6rem;}
+.esc-loader-mark.m2{right:22px; top:46px; font-size:1rem; animation-delay:1.2s;}
+@keyframes esc-mark-float{0%{opacity:0; transform:translate(0,8px) rotate(-10deg)} 25%{opacity:.95}
+  100%{opacity:0; transform:translate(10px,-22px) rotate(12deg)}}
+.esc-loader-title{font-family:var(--f-type); font-size:.86rem; letter-spacing:.24em; text-transform:uppercase;
+  color:var(--muted); margin:.2rem 0 .7rem;}
+.esc-loader-dots{display:inline-block; overflow:hidden; vertical-align:bottom; white-space:nowrap; width:0; letter-spacing:.1em;
+  animation:esc-dots 1.6s steps(4, jump-none) infinite;}
+@keyframes esc-dots{to{width:1.5em}}
+.esc-loader-tip{font-family:var(--f-body); font-size:1.12rem; line-height:1.4; color:var(--parchment);}
+@media (prefers-reduced-motion:reduce){
+  .esc-loader-glass, .esc-loader-shadow, .esc-loader-mark{animation:none !important;}
+  .esc-loader-dots{animation:none; width:auto;}
+  .esc-loader-mark.m1{opacity:.8;}
 }
 </style>"""
 
