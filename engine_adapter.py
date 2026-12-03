@@ -12,13 +12,14 @@ list_rooms() feeds the room picker, and new_game(path) starts any room.
 """
 
 import os
+import re
 import threading
 from functools import lru_cache
 from pathlib import Path
 
 from dotenv import load_dotenv
 
-from game_engine import GameEngine
+from game_engine import GameEngine, normalize
 from llm import GameMaster
 from room_loader import DIFFICULTIES, load_room
 from vector_store import build_store
@@ -180,10 +181,51 @@ def get_hint(game: dict) -> dict:
 
 
 # ---------------------------------------------------------------- internals
+# A reply "states" an answer when it calls it the answer/code/word..., spells it letter by letter,
+# shouts it, bolds it or quotes it. Plain narration ("the flame flickers") is not a leak.
+_ANSWER_CUE = r"(answer|solution|code|password|passcode|word|combination|combo|key|secret|it s|it is|spells?|set (it|them|the \w+) to)"
+
+
+def _states_answer(raw_reply, norm_reply, spelled, ns):
+    flat = ns.replace(" ", "")
+    if flat.isdigit() and len(flat) >= 2:
+        return f" {ns} " in f" {norm_reply} " or flat in spelled  # a code number at all
+    if flat in spelled and len(flat) >= 3:
+        return True  # "F - L - A - M - E"
+    if f" {ns} " not in f" {norm_reply} ":
+        return False
+    word = re.escape(ns).replace(r"\ ", r"[\W_]+")
+    emphasised = (re.search(rf"(\*\*|\*|_|[\"“”'‘’«])\s*{word}\s*(\*\*|\*|_|[\"“”'‘’»])", raw_reply, re.I)
+                  or re.search(rf"\b{word.upper()}\b", raw_reply) and len(flat) >= 3)
+    cued = re.search(rf"{_ANSWER_CUE}\W+(\w+\W+){{0,4}}{re.escape(ns)}\b", norm_reply)
+    return bool(emphasised or cued)
+
+
+def _reply_is_safe(game, result, player_text, reply):
+    """Reject a reply that gives away an unsolved puzzle's answer the player has not earned:
+    allowed only if this turn's room data (e.g. a level-3 hint), the player's own words, or an
+    earlier Game Master reply already contained it."""
+    engine = game["_engine"]
+    norm_reply = normalize(reply)
+    spelled = GameEngine._spelled_runs(norm_reply)
+    earned = " ".join([c["text"] for c in result["chunks"]] + [player_text]
+                      + [m["content"] for m in game["_gm"].history if m["role"] == "assistant"])
+    earned = f" {normalize(earned)} "
+    for p in game["_room"].puzzles:
+        if p.id in engine.solved:
+            continue
+        for sol in p.solutions:
+            ns = normalize(sol)
+            if ns and f" {ns} " not in earned and _states_answer(reply, norm_reply, spelled, ns):
+                return False
+    return True
+
+
 def _narrate(game, result, player_text):
     try:
-        return game["_gm"].respond(result, player_text)
-    except Exception as exc:  # no key, no internet, rate limit...
+        return game["_gm"].respond(result, player_text,
+                                   check=lambda reply: _reply_is_safe(game, result, player_text, reply))
+    except Exception as exc:  # no key, no internet, rate limit, or a reply that broke the rules
         print(f"[GameMaster error] {type(exc).__name__}: {exc}")
         raw = " ".join(c["text"] for c in result["chunks"])
         return raw or _FALLBACK.get(result["event"], "The Game Master is silent for a moment...")
