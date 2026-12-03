@@ -76,14 +76,13 @@ CSS = """
   content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
   background-image:""" + _NOISE + """; opacity:.18; mix-blend-mode:overlay;
 }
-/* candlelight god-ray, slowly flickering (poster reference) */
+/* candlelight god-ray (poster reference); static, an endless full-screen flicker cost frames */
 .stApp::before{
   content:""; position:fixed; inset:-20% -10% auto auto; width:85vw; height:140vh;
   pointer-events:none; z-index:0;
   background:linear-gradient(115deg, transparent 35%, rgba(240,213,138,.07) 48%, rgba(240,213,138,.02) 58%, transparent 66%);
-  animation:flicker 7s ease-in-out infinite;
+  opacity:.9;
 }
-@keyframes flicker{0%,100%{opacity:.85}40%{opacity:1}55%{opacity:.7}70%{opacity:.95}}
 
 [data-testid="stHeader"]{background:transparent;}
 [data-testid="stDecoration"], #MainMenu, footer{display:none !important;}
@@ -516,9 +515,8 @@ html, body, .stApp, .stMarkdown, p, li{font-family:var(--f-body);}
 }
 .st-key-turns_low [data-testid="stProgress"] [role="progressbar"] > div > div{
   background:linear-gradient(90deg, #5e1810, var(--wax-hi), #ff8a5c) !important; border-radius:999px !important;
-  animation:gutter 1.1s ease-in-out infinite;
+  box-shadow:0 0 12px rgba(255,120,80,.75);
 }
-@keyframes gutter{0%,100%{box-shadow:0 0 6px rgba(196,65,47,.5)}50%{box-shadow:0 0 16px rgba(255,120,80,.95)}}
 .turn-warn{font-family:var(--f-body); font-style:italic; font-size:1.08rem; line-height:1.3; color:#ff9a7a; margin-top:.15rem;}
 .turn-flame{display:inline-block; animation:flame 1.6s ease-in-out infinite; transform-origin:50% 90%;}
 @keyframes flame{0%,100%{transform:rotate(-3deg) scaleY(1)}50%{transform:rotate(3deg) scaleY(1.08)}}
@@ -825,20 +823,19 @@ FX_CSS = """<style>
     linear-gradient(105deg, transparent 42%, rgba(255,250,230,.95) 50%, transparent 58%),
     linear-gradient(180deg, #fff3d1 0%, var(--brass-hi) 45%, var(--brass) 100%);
   background-size:260% 100%, 100% 100%; background-repeat:no-repeat; background-position:160% 0, 0 0;
-  animation:title-shine 7s ease-in-out 1.2s infinite;
+  animation:title-shine 2.2s ease-in-out .6s 1 both;
 }
-@keyframes title-shine{0%,70%{background-position:160% 0, 0 0} 100%{background-position:-60% 0, 0 0}}
+@keyframes title-shine{0%{background-position:160% 0, 0 0} 100%{background-position:-60% 0, 0 0}}
 .ls-swash > path:first-of-type{stroke-dasharray:520; stroke-dashoffset:520; animation:swash-draw 1.6s ease-out .3s forwards;}
 @keyframes swash-draw{to{stroke-dashoffset:0}}
-.ls-emblem{animation:emblem-glow 4s ease-in-out infinite;}
+.ls-emblem{animation:emblem-glow 2s ease-in-out 1;}
 @keyframes emblem-glow{
   0%,100%{box-shadow:0 4px 12px rgba(0,0,0,.6), inset 0 -3px 6px rgba(0,0,0,.35), inset 0 2px 3px rgba(255,255,255,.18), 0 0 0 0 rgba(214,70,48,0)}
   50%{box-shadow:0 4px 12px rgba(0,0,0,.6), inset 0 -3px 6px rgba(0,0,0,.35), inset 0 2px 3px rgba(255,255,255,.18), 0 0 20px 3px rgba(214,70,48,.5)}
 }
 
 /* stage tabs + lock panel react when a puzzle is solved */
-.ls-tab.current{animation:tab-breathe 3s ease-in-out infinite;}
-@keyframes tab-breathe{0%,100%{box-shadow:0 -6px 18px rgba(232,169,72,.2)} 50%{box-shadow:0 -8px 24px rgba(232,169,72,.5)}}
+.ls-tab.current{box-shadow:0 -7px 20px rgba(232,169,72,.32);}
 .ls-tab.just-done{animation:tab-flash 1.3s ease-out both;}
 .ls-tab.just-done .ic{display:inline-block; animation:check-pop .8s cubic-bezier(.2,1.8,.4,1) .2s both;}
 @keyframes tab-flash{0%{box-shadow:0 0 0 rgba(240,213,138,0); filter:brightness(1)} 25%{box-shadow:0 -6px 26px rgba(240,213,138,.8); filter:brightness(1.5)} 100%{box-shadow:0 0 0 rgba(240,213,138,0); filter:brightness(1)}}
@@ -862,9 +859,9 @@ FX_CSS = """<style>
   content:""; position:absolute; left:50%; top:50%; width:900px; height:900px; margin:-450px 0 0 -450px; pointer-events:none;
   background:repeating-conic-gradient(rgba(240,213,138,.30) 0 6deg, transparent 6deg 18deg);
   -webkit-mask-image:radial-gradient(circle, #000 0%, transparent 62%); mask-image:radial-gradient(circle, #000 0%, transparent 62%);
-  animation:ray-spin 30s linear infinite;
+  animation:ray-spin 6s ease-out var(--bd,0ms) 1 both;
 }
-@keyframes ray-spin{to{transform:rotate(360deg)}}
+@keyframes ray-spin{from{transform:rotate(-40deg)} to{transform:rotate(0deg)}}
 .banner .spark{position:absolute; top:-14px; left:var(--x); width:7px; height:12px; border-radius:1px; background:var(--sc);
   opacity:0; pointer-events:none; z-index:2;
   animation:spark-fall 2.8s cubic-bezier(.3,.2,.6,1) calc(var(--bd,0ms) + var(--sd,0s)) 1 both;}
@@ -874,7 +871,7 @@ FX_CSS = """<style>
   100%{opacity:0; transform:translateY(270px) translateX(30px) rotate(calc(var(--sr,0deg) + 320deg))}
 }
 
-/* ═════════════════ Dust motes drifting through the candlelight ═════════════════ */
+/* ═════════════════ Dust motes in the candlelight (static: animating this full-screen blended layer caused lag) ═════════════════ */
 [data-testid="stAppViewContainer"]::after{
   content:""; position:fixed; inset:0; pointer-events:none; z-index:0; opacity:.55; mix-blend-mode:screen;
   background-image:
@@ -890,13 +887,7 @@ FX_CSS = """<style>
     radial-gradient(circle 2.2px at 76% 74%, rgba(255,226,160,.8), transparent 100%);
   background-size:480px 600px, 480px 600px, 480px 600px, 480px 600px, 730px 520px, 730px 520px, 730px 520px, 910px 860px, 910px 860px, 910px 860px;
   background-repeat:repeat;
-  animation:motes 70s linear infinite, mote-twinkle 5s ease-in-out infinite;
 }
-@keyframes motes{
-  from{background-position:0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0}
-  to{background-position:-480px -600px, -480px -600px, -480px -600px, -480px -600px, -730px -520px, -730px -520px, -730px -520px, -910px -860px, -910px -860px, -910px -860px}
-}
-@keyframes mote-twinkle{0%,100%{opacity:.35} 50%{opacity:.7}}
 .stApp:has(.lo-overlay) [data-testid="stAppViewContainer"]::after{display:none;}
 
 @media (prefers-reduced-motion:reduce){

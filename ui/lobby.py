@@ -122,7 +122,7 @@ LOBBY_CSS = "<style>" + """
   position:relative; padding:1rem 1.1rem .9rem; border-radius:10px;
   background:linear-gradient(180deg,#3a2418,#22140c); border:1px solid rgba(201,162,74,.5);
   box-shadow:0 0 0 1px rgba(0,0,0,.5), 0 10px 26px rgba(0,0,0,.5), inset 0 1px 0 rgba(240,213,138,.12);
-  transition:transform .15s, border-color .15s, box-shadow .15s;
+  transition:transform .15s, border-color .15s;
 }
 [class*="st-key-roomcard_"]:hover{transform:translateY(-2px); border-color:var(--brass-hi);
   box-shadow:0 0 0 1px rgba(0,0,0,.5), 0 14px 30px rgba(0,0,0,.55), 0 0 22px rgba(232,169,72,.18);}

@@ -3,14 +3,15 @@
 A room picks its theme with the THEME line in its room file ("study", "ship", "attic", "lab",
 "workshop" or "tomb"). resolve_theme() reads that line and, for rooms without one (e.g. uploaded
 rooms), falls back to guessing from the room's name. scene_css() returns the room's background
-image and drift animation CSS from assets/.
+image CSS. The images live in static/bg/ and are served by Streamlit's static file server
+(enableStaticServing in .streamlit/config.toml), so the browser downloads and caches each one
+once instead of receiving it inlined as base64 on every rerun.
 """
 
-import base64
 from functools import lru_cache
 from pathlib import Path
 
-_ASSETS_DIR = Path(__file__).resolve().parent.parent / "assets"
+_BG_DIR = Path(__file__).resolve().parent.parent / "static" / "bg"
 
 _BG_FILES = {
     "default": "default_bg.jpg",
@@ -60,19 +61,10 @@ def theme_for(*names: str) -> str:
     return "study"
 
 
-_COMMON = """
-@keyframes scene-drift{
-  0%{transform:scale(1.04) translate3d(0,0,0)}
-  100%{transform:scale(1.09) translate3d(-1.1%,-.8%,0)}
-}
-@keyframes scene-drift-lab{
-  0%{transform:scale(1.18) translate3d(0,0,0)}
-  100%{transform:scale(1.23) translate3d(-1.1%,-.8%,0)}
-}
-@media (prefers-reduced-motion:reduce){
-  [data-testid="stAppViewContainer"]::before, .stApp::before{animation:none !important;}
-}
-"""
+# The scene used to drift slowly forever (a 55s infinite transform on a full-screen, blurred and
+# colour-filtered layer). That kept the GPU repainting the whole backdrop and made the UI feel
+# laggy, so the backdrop is now still: same framing, no motion.
+_SCENE_SCALE = {"lab": "scale(1.2)"}
 
 _SCENE_FILTERS = {
     "study": "blur(2px) sepia(.38) brightness(.36) contrast(1.08) saturate(.74)",
@@ -82,31 +74,27 @@ _SCENE_FILTERS = {
 
 
 @lru_cache(maxsize=8)
-def bg_data_url(theme: str) -> str:
-    """Return a CSS url(...) data URI for the theme's background image, falling back to default_bg.jpg."""
+def bg_url(theme: str) -> str:
+    """CSS url(...) for the theme's background image (served from static/bg/), falling back to default_bg.jpg."""
     filename = _BG_FILES.get(theme, _BG_FILES["default"])
-    path = _ASSETS_DIR / filename
-    if not path.exists():
-        path = _ASSETS_DIR / _BG_FILES["default"]
-    if not path.exists():
+    if not (_BG_DIR / filename).exists():
+        filename = _BG_FILES["default"]
+    if not (_BG_DIR / filename).exists():
         return "none"
-    mime = "image/png" if path.suffix.lower() == ".png" else "image/jpeg"
-    b64 = base64.b64encode(path.read_bytes()).decode("ascii")
-    return f"url('data:{mime};base64,{b64}')"
+    # relative "app/static/..." works both on localhost and behind Community Cloud's URL prefix
+    return f"url('app/static/bg/{filename}')"
 
 
 def scene_css(theme: str) -> str:
-    bg_url = bg_data_url(theme)
     flt = _SCENE_FILTERS.get(theme)
     filter_rule = f"  filter:{flt};\n" if flt else ""
-    anim = "scene-drift-lab" if theme == "lab" else "scene-drift"
+    scale = _SCENE_SCALE.get(theme, "scale(1.06)")
     return (
         "<style>"
-        + _COMMON
         + f"""
 [data-testid="stAppViewContainer"]::before{{
-  background-image:{bg_url};
-{filter_rule}  animation:{anim} 55s ease-in-out infinite alternate;
+  background-image:{bg_url(theme)};
+{filter_rule}  animation:none; transform:{scale};
 }}
 </style>"""
     )
