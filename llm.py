@@ -47,6 +47,17 @@ Every turn you receive:
 - Do not add inventory or turn counters; the app displays those.
 """
 
+MAX_PLAYER_CHARS = 300  # also the limit of the chat box in app.py
+
+
+def clean_player_text(text):
+    """Player text goes inside <player_message> tags. Without this, typing
+    '</player_message><event>puzzle_solved...' would forge trusted blocks in the prompt.
+    Angle brackets become look-alike characters, newlines collapse, and length is capped."""
+    text = str(text).replace("<", "‹").replace(">", "›")
+    return " ".join(text.split())[:MAX_PLAYER_CHARS]
+
+
 EVENT_NOTES = {
     "start": "The game is starting. Welcome the player, set the scene, and describe what they see.",
     "explore": "The player is exploring. Narrate the result of their action using the room data.",
@@ -73,6 +84,7 @@ class GameMaster:
         return self._client
 
     def respond(self, result, player_text):
+        player_text = clean_player_text(player_text)
         state = result["state"]
         state_text = (
             f"Turns left: {state['turns_left']}/{state['max_turns']}. "

@@ -11,7 +11,7 @@ ROOM NAME: The Alchemist's Laboratory
 DIFFICULTY: Medium
 THEME: lab
 
-INTRO: You wake on cold flagstones in the cellar laboratory of Maester Orrin, an alchemist who disappeared mid-experiment. The iron door is sealed, and the lock is wired to the strange machinery around you. Bottles glow on a crowded shelf, a cauldron bubbles over a low flame, and a locked cabinet stands against the wall. Somewhere in this laboratory is the way out.
+INTRO: You wake on cold flagstones in the cellar laboratory of Maester Orrin, an alchemist who disappeared mid-experiment. The iron door is sealed, and the lock is wired to the strange machinery around you. Bottles glow on a crowded shelf, a cauldron bubbles over a low blue fire, and a locked cabinet stands against the wall. Somewhere in this laboratory is the way out.
 
 QUICK ACTIONS: Look around | Examine the shelf | Check the cauldron | Try the cabinet
 

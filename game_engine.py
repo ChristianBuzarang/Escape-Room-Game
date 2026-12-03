@@ -17,10 +17,26 @@ HINT_RE = re.compile(
     r"\b(hints?|clues?|stuck|help|nudge|tips?|confused|no idea|give up|what now|"
     r"i m lost|i am lost|dont know|don t know|i have no clue)\b")
 # Words that mean "I'm trying an answer", used to react to wrong attempts.
+# Deliberately NOT included: everyday words like say / maybe / number / dial / type / its / is it,
+# because "what number is on the dial?" or "I say hello" are not answers.
 ATTEMPT_RE = re.compile(
-    r"\b(try|tried|trying|enter|entered|input|type|typed|code|answer|password|passcode|passphrase|"
-    r"combination|combo|guess|solution|unlock|dial|spell|spells|say|said|maybe|perhaps|"
-    r"is it|its|pin|number|digits?|punch|set it to|turn it to)\b")
+    r"\b(try|tried|trying|enter|entered|input|code|answer|password|passcode|passphrase|"
+    r"combination|combo|guess|solution|unlock|spell|spells|pin|punch|set it to|turn it to)\b")
+# Messages that ask something ("what's in the drawer?") are exploration, not answers.
+QUESTION_RE = re.compile(
+    r"^(what|where|who|whom|whose|why|how|when|which|is|are|was|were|can|could|do|does|did|"
+    r"will|would|should|may|might|has|have)\b")
+
+# ---- Guards that stop a CORRECT WORD inside ordinary talk from solving a puzzle ----
+# e.g. "It can't be Cyrus, he says he is innocent" must not solve a "who did it?" puzzle.
+# A message counts as an answer only if it is short, is not negated/hedged, and (for numbers)
+# either is just the number or says it is a code/guess.
+NEGATION_RE = re.compile(r"n't|\b(not|never|cannot|nor|or|innocent|wrong|incorrect)\b")
+NUMBER_CUE_RE = re.compile(
+    r"\b(try|tried|trying|enter|entered|input|type|typed|code|answer|password|passcode|combination|"
+    r"combo|guess|solution|unlock|dial|pin|punch|set|turn|press|it s|its|it is|it was|that s|"
+    r"that is|think|maybe|perhaps|must|should|year|number|digits?)\b")
+MAX_EXTRA_WORDS = 5  # an answer may be wrapped in at most this many extra words ("I think the answer is X")
 # "Look around"-style messages that should always describe the scene.
 LOOK_RE = re.compile(
     r"\b(look|looks|looking|around|surroundings|where am i|what do i see|what s here|"
@@ -109,7 +125,11 @@ class GameEngine:
             p = self.room.get(pid)
             for sol in p.solutions:
                 ns = normalize(sol)
-                if f" {ns} " in f" {norm} " or ns.replace(" ", "") in spelled_runs:
+                if not ns:
+                    continue
+                phrase = f" {ns} " in f" {norm} "
+                spelled = ns.replace(" ", "") in spelled_runs
+                if (phrase or spelled) and self._is_deliberate_answer(text, norm, ns, spelled_only=not phrase):
                     return self._finish_turn(self._solve(p))
 
         # 2) Hint request
@@ -122,11 +142,34 @@ class GameEngine:
             return self._finish_turn(self._explore(text, norm, available, items))
 
         # 4) Wrong attempt at a code/answer
-        if ATTEMPT_RE.search(norm) or re.search(r"\d{2,}", norm) or re.search(r"[\"“”']", text):
+        if self._looks_like_attempt(text, norm):
             return self._finish_turn(self._wrong(text, available))
 
         # 5) Normal exploration
         return self._finish_turn(self._explore(text, norm, available, items))
+
+    def _is_deliberate_answer(self, text, norm, ns, spelled_only):
+        """The answer text is in the message. Is the player actually ANSWERING?"""
+        if NEGATION_RE.search(text.lower().replace("’", "'")):
+            return False  # "not Cyrus", "ada or cyrus", "that's wrong"
+        words = len(norm.split())
+        units = len(ns.replace(" ", "")) if spelled_only else len(ns.split())
+        if words > units + MAX_EXTRA_WORDS:
+            return False  # a long sentence that merely mentions the answer
+        if ns.replace(" ", "").isdigit() and words > units + 1 and not NUMBER_CUE_RE.search(norm):
+            return False  # "I count 14 bottles" is not the code 14
+        return True
+
+    def _looks_like_attempt(self, text, norm):
+        """Is this message a (wrong) try at a code/answer, rather than exploring?"""
+        has_number = re.search(r"\d{2,}", norm) is not None or any(
+            r.isdigit() for r in self._spelled_runs(norm))  # "4 1 5"
+        quoted = re.search(r"[\"“”]", text) is not None  # plain apostrophes (what's, can't) do NOT count
+        if has_number or quoted:
+            return True
+        if text.strip().endswith("?") or QUESTION_RE.match(norm):
+            return False  # a question is exploration
+        return ATTEMPT_RE.search(norm) is not None
 
     @staticmethod
     def _spelled_runs(norm):

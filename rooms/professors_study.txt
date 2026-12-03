@@ -41,7 +41,7 @@ WRONG: You lift that painting and find only bare wall behind it.
 PUZZLE ID: p3
 TITLE: The Frozen Clock
 DESCRIPTION: The wall safe has a three-digit dial. On the mantel, an old clock has stopped. Its hands are frozen showing a quarter past four. Tucked in the desk drawer, a note in the Professor's handwriting reads: "Time stopped the moment I found the truth."
-SOLUTION: 415 | 4:15 | 4 15
+SOLUTION: 415 | 4:15
 REQUIRES: p2
 FINAL: yes
 REWARD: Exit Door Key

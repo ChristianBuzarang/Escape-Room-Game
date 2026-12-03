@@ -116,6 +116,7 @@ def request_hint() -> None:
 prompt = st.chat_input(
     "What do you want to do?",
     disabled=game["status"] != "playing",
+    max_chars=300,  # keeps one huge message from burning API credit
 )
 if prompt:
     was_playing = game["status"] == "playing"
