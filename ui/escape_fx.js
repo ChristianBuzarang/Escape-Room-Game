@@ -327,15 +327,32 @@
   };
 
   /* ───────────────────────── background music: one looping track for the whole site ───────────────────────── */
-  var MUSIC_URL = '/app/static/escape_bgm.mp3';   // served by Streamlit (enableStaticServing in .streamlit/config.toml)
+  // Where the music file lives, tried in order until one loads:
+  //  1. "app/static/..." RELATIVE to the page. On Streamlit Community Cloud the app is served under a prefix
+  //     (/~/+/), so only the relative form reaches the file there. On localhost it resolves to /app/static/...
+  //  2. "/app/static/..." from the site root (plain servers with no prefix).
+  //  3. a CDN copy of the same file from the public GitHub repo, in case static serving is switched off.
+  var MUSIC_URLS = [
+    'app/static/escape_bgm.mp3',
+    '/app/static/escape_bgm.mp3',
+    'https://cdn.jsdelivr.net/gh/ChristianBuzarang/escape-room-game@main/static/escape_bgm.mp3'
+  ];
+  var musIdx = 0;
   var MUS_BASE = 0.40;        // loudness when the Music slider is at 100%
   var musMood = 1;            // 1 = normal; sinks when the candle goes out
   var music = new Audio();
-  music.loop = true; music.preload = 'auto'; music.volume = 0; music.src = MUSIC_URL;
+  music.loop = true; music.preload = 'auto'; music.volume = 0; music.src = MUSIC_URLS[0];
   music.addEventListener('error', function () {
+    if (W.console) W.console.warn('[escape-room] Could not load music from ' + (music.currentSrc || MUSIC_URLS[musIdx]));
+    if (musIdx + 1 < MUSIC_URLS.length) {          // try the next place
+      musIdx++;
+      try { music.src = MUSIC_URLS[musIdx]; music.load(); } catch (e) {}
+      try { startMusic(); } catch (e) {}
+      return;
+    }
     musErr = true; try { paintBtn(); } catch (e) {}
-    if (W.console) W.console.warn('[escape-room] Could not load ' + MUSIC_URL +
-      ' - is static/escape_bgm.mp3 in the project, and is enableStaticServing = true in .streamlit/config.toml? (restart Streamlit after changing the config)');
+    if (W.console) W.console.warn('[escape-room] No music source worked. Is static/escape_bgm.mp3 in the project, and is ' +
+      'enableStaticServing = true in .streamlit/config.toml? (restart Streamlit after changing the config)');
   });
   var musFade = null, musErr = false;
   function musTarget() { return muted ? 0 : Math.max(0, Math.min(1, MUS_BASE * musVol * musMood)); }
@@ -717,6 +734,13 @@
     if (!plan || !plan.id || seen[plan.id]) return;
     seen[plan.id] = 1;
 
+    if (plan.event === 'leave') {                  // back at the room picker: room sounds stop, the music comes back up
+      musMoodSet(1, 2);
+      tenActive = false; tenStop(1);
+      ambWant = false; ambStop(1);
+      return;
+    }
+
     if (plan.theme) setTheme(plan.theme);
     if (plan.event === 'intro') musMoodSet(1, 2.5);              // new game: the music comes back up
     else if (plan.event === 'game_lost') musMoodSet(0.3, 3);    // the candle goes out: the music sinks
@@ -852,7 +876,7 @@
     btn.innerHTML = muted ? ICON_OFF : ICON_ON;
     btn.className = (muted ? 'off' : '') + (musErr ? ' err' : '');
     var label = muted ? 'Sound off \u2013 click to turn on' : 'Sound on \u2013 click to mute';
-    if (musErr) label = 'Music file not found \u2013 open http://localhost:8501/app/static/escape_bgm.mp3 to check';
+    if (musErr) label = 'Music file could not be loaded \u2013 check that static/escape_bgm.mp3 is deployed and enableStaticServing is on';
     btn.title = label; btn.setAttribute('aria-label', label);
   }
   paintBtn();

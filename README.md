@@ -27,8 +27,13 @@ Escape-Room-Game/
 ├── vector_store.py         # ChromaDB RAG layer with TF-IDF fallback
 ├── requirements.txt        # Python dependencies
 ├── .env.example            # Example environment variables
-├── rooms/
-│   └── professors_study.txt  # Default room ("The Professor's Study")
+├── rooms/                    # One file per room (see "Rooms and difficulty" below)
+│   ├── professors_study.txt  # Easy
+│   ├── grandmothers_attic.txt  # Easy
+│   ├── captains_cabin.txt    # Medium
+│   ├── alchemists_laboratory.txt  # Medium
+│   ├── clockmakers_workshop.txt   # Hard
+│   └── pharaohs_tomb.txt     # Hard
 ├── ui/
 │   ├── audio.py            # Audio engine controls and playback
 │   ├── components.py       # Sidebar, header, messages, and FX components
@@ -76,8 +81,8 @@ OPENAI_API_KEY=your_key_here
 
 Optional backend settings supported by `engine_adapter.py`:
 
-- `ROOM_FILE`: Path to a room file (defaults to `rooms/professors_study.txt`).
-- `MAX_TURNS`: Maximum turns per game in the Streamlit app (defaults to `20`).
+- `ROOM_FILE` (optional): Path to a room file. If set, the app skips the room picker and starts in that room.
+- `MAX_TURNS` (optional): Give every room this many turns. Leave it out to use each room's difficulty (see below).
 
 > **Note:** If `OPENAI_API_KEY` is omitted or an API request fails, the app still runs and falls back to displaying the room text directly.
 
@@ -102,6 +107,18 @@ Or specify a custom room file (`.txt`, `.md`, or `.pdf`):
 ```bash
 python cli.py path/to/your_room.pdf
 ```
+
+## Rooms and difficulty
+
+The app opens on a room picker. Finish a room (win or lose) and press **Choose another room** to play a different one; rooms you have escaped get an ESCAPED stamp with your stars.
+
+| Difficulty | Turns | Hints |
+|------------|-------|-------|
+| Easy       | 25    | Free |
+| Medium     | 20    | Free |
+| Hard       | 16    | Each hint burns 1 extra turn |
+
+Each room file sets its own `DIFFICULTY:` (Easy, Medium or Hard) and `THEME:` (study, ship, attic, lab, workshop or tomb) right under `ROOM NAME:`. Any `.txt`, `.md` or `.pdf` room file dropped into `rooms/` appears in the picker automatically (a room without `DIFFICULTY:` counts as Medium). A room can have at most 6 puzzles.
 
 ## Creating Custom Rooms
 

@@ -7,6 +7,9 @@ QUICK ACTIONS (optional) are up to 4 buttons shown at the start, separated by "|
 
 ROOM NAME: The Captain's Cabin
 
+DIFFICULTY: Medium
+THEME: ship
+
 INTRO: The hatch slams shut and the floor sways beneath your feet. You are locked inside the cabin of the Wandering Gull, a ship adrift in thick grey fog, its captain nowhere to be found. A lantern swings from a beam, a battered sea chest sits beneath the porthole, and an open logbook lies on the desk. Somewhere in this cabin is the way out.
 
 QUICK ACTIONS: Look around | Read the logbook | Examine the sea chest | Look out the porthole

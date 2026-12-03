@@ -1,0 +1,77 @@
+ESCAPE ROOM TEMPLATE (anything above the first label is ignored)
+Rules: every puzzle starts with "PUZZLE ID:". Labels must be at the start of a line.
+SOLUTION can list several accepted answers separated by "|".
+REQUIRES lists puzzle IDs that must be solved first, or "none".
+Add the line "FINAL: yes" inside the one puzzle that lets the player escape.
+QUICK ACTIONS (optional) are up to 4 buttons shown at the start, separated by "|".
+DIFFICULTY is Easy, Medium or Hard. THEME picks the room look: study, ship, attic, lab, workshop or tomb.
+
+ROOM NAME: The Pharaoh's Tomb
+
+DIFFICULTY: Hard
+THEME: tomb
+
+INTRO: You squeeze through a crack in the desert rock and the stone slab behind you grinds shut. You are inside the sealed burial chamber of a forgotten pharaoh. Torchlight dances over painted walls, a great stone sarcophagus rests at the center, and golden statues stand guard in the corners. Somewhere in this tomb is the way out.
+
+QUICK ACTIONS: Look around | Examine the painted walls | Inspect the sarcophagus | Check the stone floor
+
+PUZZLE ID: p1
+TITLE: The Guardian Tiles
+DESCRIPTION: Five square tiles run across the floor toward the sarcophagus. The first four are carved with numbers: 2, 6, 18 and 54. The fifth tile is blank, with a dial of three number wheels set into it. Above it, a carved cobra guards a line of hieroglyphs: "Only the number that belongs may wake this tile."
+SOLUTION: 162
+REQUIRES: none
+REWARD: Disc of Noon
+SUCCESS: The fifth tile sinks with a soft click, and a golden disc rolls out of a slot in the wall. It is stamped with a sun at its highest point and the number 1. This is the Disc of Noon.
+HINT 1: Look at how each number on the floor relates to the one before it.
+HINT 2: 2 becomes 6, 6 becomes 18 and 18 becomes 54. Each number is multiplied by the same amount.
+HINT 3: Each number is three times the one before it. 54 times 3 is 162.
+WRONG: The tile does not move. The cobra's eyes seem to narrow at you.
+
+PUZZLE ID: p2
+TITLE: The Bronze Balance
+DESCRIPTION: A great bronze balance stands beside the sarcophagus. A painted tablet shows two facts: "One jackal jar balances four falcon jars. One falcon jar balances five cat jars." A stone lever with two number wheels waits beneath the scales, and the tablet asks: "How many cat jars will balance one jackal jar?"
+SOLUTION: 20 | twenty
+REQUIRES: p1
+REWARD: Disc of Night
+SUCCESS: The lever drops and the balance settles perfectly level. A second golden disc slides out from the base of the scales. It is stamped with a crescent moon and the number 7. This is the Disc of Night.
+HINT 1: Start with the jackal jar. It balances falcon jars, and each falcon jar balances cat jars.
+HINT 2: One jackal jar equals four falcon jars, and each of those is worth five cat jars.
+HINT 3: 4 times 5 is 20. Set the lever to 20.
+WRONG: The lever will not move. The scales swing out of balance and back again.
+
+PUZZLE ID: p3
+TITLE: The Carved Map
+DESCRIPTION: A square map is carved into the wall, a grid of three rows and three columns of symbols. The top row shows a sun, an eye and a reed. The middle row shows a cobra, an ankh and a scarab. The bottom row shows a wave, a bird and a door. A line of hieroglyphs beneath it reads: "Begin at the sun. Walk east twice, south once, then west once. Press the symbol where you stand."
+SOLUTION: ankh | the ankh
+REQUIRES: p2
+REWARD: Disc of Dawn
+SUCCESS: You press the symbol and, with a deep rumble, a section of the wall slides aside. In a niche rests a third golden disc, stamped with a rising sun and the number 4. This is the Disc of Dawn.
+HINT 1: Follow the instructions one step at a time on the grid. East means to the right and south means down.
+HINT 2: The sun is in the top left corner. Two steps east brings you to the reed. Then one step south and one step west.
+HINT 3: You finish in the centre of the grid. Press the ankh.
+WRONG: You press the symbol and nothing happens. The wall stays silent.
+
+PUZZLE ID: p4
+TITLE: The Name of the Dead
+DESCRIPTION: Painted above the sarcophagus is a name written in the old tongue: LHRIRH. Beside it is a warning: "In the realm of the dead, everything is reversed. The first letter of the alphabet becomes the last, the second becomes the second from last, and so on all the way through. Speak the name to open the lid."
+SOLUTION: osiris
+REQUIRES: p3
+REWARD: Disc of Dusk
+SUCCESS: You speak the name and the heavy stone lid slides open with a groan. Resting on a bed of ancient linen inside is a fourth golden disc, stamped with a setting sun and the number 9. This is the Disc of Dusk.
+HINT 1: In a reversed alphabet, A and Z swap places, B and Y swap places. What does L swap with?
+HINT 2: L becomes O, H becomes S and R becomes I.
+HINT 3: The name is OSIRIS. Speak it aloud.
+WRONG: You speak the name and the lid does not move. The torchlight gutters.
+
+PUZZLE ID: p5
+TITLE: The Sun's Journey
+DESCRIPTION: The great entrance slab is carved with four round hollows in a row, each with a number dial. Above them runs a line of hieroglyphs: "Ra crosses the sky: rising, high, setting, hidden. Lay the four discs in the order of his journey and set each dial to the number on its disc."
+SOLUTION: 4197 | 4 1 9 7
+REQUIRES: p4
+FINAL: yes
+REWARD: Sun Key
+SUCCESS: You set the dials to 4, 1, 9 and 7. The great slab shudders, grinds aside, and a blaze of desert sunlight floods the chamber. You are free.
+HINT 1: Each golden disc is named after a time of day and carries a number. Which time of day is rising?
+HINT 2: Rising is dawn, high is noon, setting is dusk and hidden is night. Find the number on each of those discs.
+HINT 3: Dawn is 4, noon is 1, dusk is 9 and night is 7. The code is 4197.
+WRONG: The dials turn, but the slab does not move. The order of the sun's journey matters.

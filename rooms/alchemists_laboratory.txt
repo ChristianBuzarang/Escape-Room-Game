@@ -1,0 +1,65 @@
+ESCAPE ROOM TEMPLATE (anything above the first label is ignored)
+Rules: every puzzle starts with "PUZZLE ID:". Labels must be at the start of a line.
+SOLUTION can list several accepted answers separated by "|".
+REQUIRES lists puzzle IDs that must be solved first, or "none".
+Add the line "FINAL: yes" inside the one puzzle that lets the player escape.
+QUICK ACTIONS (optional) are up to 4 buttons shown at the start, separated by "|".
+DIFFICULTY is Easy, Medium or Hard. THEME picks the room look: study, ship, attic, lab, workshop or tomb.
+
+ROOM NAME: The Alchemist's Laboratory
+
+DIFFICULTY: Medium
+THEME: lab
+
+INTRO: You wake on cold flagstones in the cellar laboratory of Maester Orrin, an alchemist who disappeared mid-experiment. The iron door is sealed, and the lock is wired to the strange machinery around you. Bottles glow on a crowded shelf, a cauldron bubbles over a low flame, and a locked cabinet stands against the wall. Somewhere in this laboratory is the way out.
+
+QUICK ACTIONS: Look around | Examine the shelf | Check the cauldron | Try the cabinet
+
+PUZZLE ID: p1
+TITLE: The Weighing Shelf
+DESCRIPTION: Five bottles stand in a jumbled row on the shelf, each with a paper label and a weight chalked on its base: Moss 4 grams, Ember 5 grams, Fern 1 gram, Lilac 2 grams and Amber 3 grams. A note taped above the shelf reads: "Set the bottles on the scale from lightest to heaviest. The first letters, in that order, open the cabinet below." The cabinet lock has five letter wheels.
+SOLUTION: flame
+REQUIRES: none
+REWARD: Dusty Scroll
+SUCCESS: The five wheels click into place and the cabinet door creaks open. Inside lies a dusty scroll sealed with green wax.
+HINT 1: The note tells you to put the bottles in order of weight. Which is lightest?
+HINT 2: Fern is 1 gram, Lilac 2, Amber 3, Moss 4, Ember 5. Take the first letter of each, in that order.
+HINT 3: The first letters spell FLAME. Set the five wheels to FLAME.
+WRONG: The wheels turn, but the cabinet stays shut. Those letters are not right.
+
+PUZZLE ID: p2
+TITLE: The Coded Scroll
+DESCRIPTION: The scroll holds a single line of strange letters: HOLALU. Underneath, Maester Orrin has written: "Read me by moving every letter three steps back along the alphabet." A small lock with six letter wheels sits on the cauldron's iron lid.
+SOLUTION: elixir
+REQUIRES: p1
+REWARD: Recipe Lid
+SUCCESS: The six wheels click and the cauldron's heavy lid lifts with a hiss of steam. Etched on the inside of the lid is the old alchemist's recipe.
+HINT 1: The note says to move each letter back three steps. H goes back to E.
+HINT 2: H becomes E, O becomes L, L becomes I, A becomes X, L becomes I and U becomes R.
+HINT 3: The word is ELIXIR. Set the six wheels to ELIXIR.
+WRONG: The wheels turn, but the lid will not budge. That is not the hidden word.
+
+PUZZLE ID: p3
+TITLE: The Cauldron Recipe
+DESCRIPTION: The recipe etched inside the lid reads: "Four measures of salt. Twice as much quicksilver as salt. Half as much sulfur as salt. Add it all to the cauldron, then count every measure." The cauldron's dial has two digits.
+SOLUTION: 14 | fourteen
+REQUIRES: p2
+REWARD: Glowing Crystal
+SUCCESS: The dial settles on 14 and the liquid in the cauldron turns from murky green to glowing gold. A crystal rises from the bubbling surface, and above the iron door a lock with four number wheels begins to hum.
+HINT 1: The recipe lists three ingredients. How many measures of each?
+HINT 2: Salt is 4. Quicksilver is twice that and sulfur is half of it.
+HINT 3: 4 plus 8 plus 2 is 14. Set the dial to 14.
+WRONG: The dial turns, but the cauldron keeps bubbling. That is not the right amount.
+
+PUZZLE ID: p4
+TITLE: The Laboratory Door
+DESCRIPTION: The iron door has a lock with four number wheels. Scratched into the metal above it, in the alchemist's hand, are three lines: "Count the bottles on the shelf. Count the letters in the elixir. Count the measures in the cauldron. Write them down in that order."
+SOLUTION: 5614 | 5 6 14
+REQUIRES: p3
+FINAL: yes
+REWARD: Laboratory Key
+SUCCESS: The four wheels click, the machinery falls quiet, and the heavy iron door swings open onto a staircase and the cool night air. You are free.
+HINT 1: The three lines ask for three numbers. You have already met each of them.
+HINT 2: There are 5 bottles, the elixir has 6 letters, and the cauldron held 14 measures.
+HINT 3: Put them in order and the code is 5614.
+WRONG: The wheels turn, but the door stays shut. Check what you are counting.

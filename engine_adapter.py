@@ -1,10 +1,14 @@
 """The real game backend for the UI.
 
-Exposes exactly what the UI expects (STAGES, new_game, intro_message, take_action,
+Exposes exactly what the UI expects (list_rooms, new_game, intro_message, take_action,
 get_hint) but runs on the real backend: room file -> RAG -> game engine -> AI narration.
 
 Assumption: the room is a linear chain of puzzles, so "stage" = number of puzzles solved
 and the stage names in the UI header are the puzzle TITLEs, in file order.
+
+Rooms live in rooms/. Each room file carries its own DIFFICULTY (Easy / Medium / Hard); the
+difficulty decides how many turns the player gets and whether hints cost a turn (see DIFFICULTY).
+list_rooms() feeds the room picker, and new_game(path) starts any room.
 """
 
 import os
@@ -16,21 +20,36 @@ from dotenv import load_dotenv
 
 from game_engine import GameEngine
 from llm import GameMaster
-from room_loader import load_room
+from room_loader import DIFFICULTIES, load_room
 from vector_store import build_store
 
 load_dotenv()
 
-ROOT = Path(__file__).parent
-ROOMS = [
-    {"label": "Professor's Study (Easy)", "path": str(ROOT / "rooms" / "professors_study.txt")},
-    {"label": "Captain's Cabin (Hard)", "path": str(ROOT / "rooms" / "captains_cabin.txt")},
-]
-ROOM_FILE = os.getenv("ROOM_FILE", ROOMS[0]["path"])
-MAX_TURNS = int(os.getenv("MAX_TURNS", "20"))
+ROOT = Path(__file__).resolve().parent
+ROOMS_DIR = ROOT / "rooms"
+# Optional: set ROOM_FILE in .env to skip the room picker and start straight in one room.
+START_ROOM = str(Path(os.environ["ROOM_FILE"]).resolve()) if os.getenv("ROOM_FILE") else None
+# Optional: set MAX_TURNS in .env to give every room the same number of turns (overrides DIFFICULTY).
+_MAX_TURNS_ENV = os.getenv("MAX_TURNS")
+
+# What each difficulty changes. "turns" = candle (turns) the player starts with.
+# "hint_cost" = extra turns burned by pressing the Ask for a Hint button (0 = free).
+DIFFICULTY = {
+    "Easy":   {"turns": 25, "hint_cost": 0, "blurb": "Plenty of candle. Hints are free."},
+    "Medium": {"turns": 20, "hint_cost": 0, "blurb": "A fair challenge. Hints are free."},
+    "Hard":   {"turns": 16, "hint_cost": 1, "blurb": "Little candle. Every hint burns an extra turn."},
+}
+assert tuple(DIFFICULTY) == DIFFICULTIES
 
 
-@lru_cache(maxsize=4)
+def settings_for(difficulty):
+    """(max_turns, hint_cost) for a difficulty name."""
+    cfg = DIFFICULTY.get(difficulty, DIFFICULTY["Medium"])
+    turns = int(_MAX_TURNS_ENV) if _MAX_TURNS_ENV else cfg["turns"]
+    return turns, cfg["hint_cost"]
+
+
+@lru_cache(maxsize=32)
 def _room(path):
     return load_room(path)
 
@@ -50,19 +69,10 @@ def _store(path):
         return _STORES[path]
 
 
-STAGES = [p.title or p.id for p in _room(ROOM_FILE).puzzles]
-ROOM_NAME = _room(ROOM_FILE).name  # used by the UI to pick the room's look and sound pack
-
-
-def room_stages(room_file=None) -> list[str]:
-    return [p.title or p.id for p in _room(room_file or ROOM_FILE).puzzles]
-
-
-def room_name(room_file=None) -> str:
-    return _room(room_file or ROOM_FILE).name
-
 _ICON_RULES = [("key", "key"), ("match", "matchbox"), ("bookmark", "bookmark"),
-               ("map", "scroll"), ("note", "scroll"), ("scroll", "scroll")]
+               ("night", "moon"), ("moon", "moon"), ("disc", "sun"), ("sun", "sun"),
+               ("map", "scroll"), ("note", "scroll"), ("scroll", "scroll"), ("page", "scroll"),
+               ("ledger", "scroll"), ("recipe", "scroll"), ("letter", "envelope")]
 
 
 def _icon_for(name):
@@ -74,20 +84,56 @@ def _icon_for(name):
 
 
 _FALLBACK = {
-    "game_lost": "The last candle gutters out, and the study falls into darkness.",
+    "game_lost": "The last light gutters out, and the room falls into darkness.",
     "game_over": "The game has ended.",
 }
 
 
+# ---------------------------------------------------------------- room catalog
+def room_info(path) -> dict:
+    """Everything the UI needs to know about a room without starting it."""
+    path = str(Path(path).resolve())
+    room = _room(path)
+    turns, hint_cost = settings_for(room.difficulty)
+    return {
+        "path": path, "name": room.name, "difficulty": room.difficulty, "theme": room.theme,
+        "intro": room.intro, "stages": [p.title or p.id for p in room.puzzles],
+        "puzzles": len(room.puzzles), "turns": turns, "hint_cost": hint_cost,
+    }
+
+
+def list_rooms() -> list:
+    """Every room file in rooms/, easiest first (then by name). A broken file is skipped, not fatal."""
+    found = []
+    for f in sorted(ROOMS_DIR.glob("*")):
+        if f.suffix.lower() not in (".txt", ".md", ".pdf"):
+            continue
+        try:
+            found.append(room_info(f))
+        except Exception as exc:
+            print(f"[rooms] skipped {f.name}: {exc}")
+    order = {d: i for i, d in enumerate(DIFFICULTIES)}
+    found.sort(key=lambda r: (order.get(r["difficulty"], 1), r["puzzles"], r["name"]))
+    return found
+
+
+def quick_actions(game) -> list:
+    """The room's own QUICK ACTIONS buttons (or generic ones if the room file has none)."""
+    return game["_room"].quick_actions or ["Look around", "Examine the room", "Inspect the door"]
+
+
 # ---------------------------------------------------------------- public API
 def new_game(room_file=None) -> dict:
-    path = room_file or ROOM_FILE
+    path = str(Path(room_file or START_ROOM or list_rooms()[0]["path"]).resolve())
     room = _room(path)
-    engine = GameEngine(room, _store(path), max_turns=MAX_TURNS)
+    max_turns, hint_cost = settings_for(room.difficulty)
+    engine = GameEngine(room, _store(path), max_turns=max_turns, hint_cost=hint_cost)
     engine.focus = engine.available()[0]
     game = {
         "_engine": engine, "_gm": GameMaster(), "_room": room, "_solved_turn": {},
         "turn": 0, "new_item": None, "just_solved": False,
+        "room_file": path, "room_name": room.name, "difficulty": room.difficulty,
+        "stages": [p.title or p.id for p in room.puzzles], "hint_cost": hint_cost,
     }
     _sync(game)
     return game
@@ -163,7 +209,6 @@ def _sync(game):
         game["clues"].append({"title": p.title or p.id, "text": p.success, "kind": "evidence",
                               "source": p.title or p.id, "turn": game["_solved_turn"].get(pid, 0)})
     game["clue_total"] = len(room.puzzles)
-    game["quick_actions"] = list(room.quick_actions)
 
     current = engine.current_puzzle_id()
     game["hint_tier"] = engine.hints_used.get(current, 0) if current else 0

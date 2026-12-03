@@ -10,7 +10,7 @@ from pathlib import Path
 from pypdf import PdfReader
 
 LABELS = [
-    "ROOM NAME", "INTRO", "QUICK ACTIONS", "PUZZLE ID", "TITLE", "DESCRIPTION", "SOLUTION",
+    "ROOM NAME", "DIFFICULTY", "THEME", "INTRO", "QUICK ACTIONS", "PUZZLE ID", "TITLE", "DESCRIPTION", "SOLUTION",
     "REQUIRES", "REWARD", "SUCCESS", "HINT 1", "HINT 2", "HINT 3",
     "WRONG", "FINAL",
 ]
@@ -23,6 +23,10 @@ _LABEL_RE = re.compile(
 
 class RoomFormatError(ValueError):
     pass
+
+
+DIFFICULTIES = ("Easy", "Medium", "Hard")
+DEFAULT_DIFFICULTY = "Medium"  # used by rooms that do not have a DIFFICULTY line (e.g. uploaded ones)
 
 
 @dataclass
@@ -42,6 +46,8 @@ class Puzzle:
 @dataclass
 class Room:
     name: str = ""
+    difficulty: str = DEFAULT_DIFFICULTY  # Easy | Medium | Hard
+    theme: str = ""                       # optional look + sound pack, e.g. "ship" (see ui/themes.py)
     intro: str = ""
     quick_actions: list = field(default_factory=list)  # buttons shown at the start of a game
     puzzles: list = field(default_factory=list)
@@ -92,6 +98,10 @@ def parse_room(text):
 
         if label == "ROOM NAME":
             room.name = value
+        elif label == "DIFFICULTY":
+            room.difficulty = value.strip().title() if value.strip() else DEFAULT_DIFFICULTY
+        elif label == "THEME":
+            room.theme = value.strip().lower()
         elif label == "INTRO":
             room.intro = value
         elif label == "QUICK ACTIONS":
@@ -132,6 +142,10 @@ def _validate(room):
         errors.append("Missing ROOM NAME.")
     if not room.intro:
         errors.append("Missing INTRO.")
+    if room.difficulty not in DIFFICULTIES:
+        errors.append(f"DIFFICULTY must be one of {', '.join(DIFFICULTIES)} (got '{room.difficulty}').")
+    if len(room.puzzles) > 6:
+        errors.append("A room can have at most 6 puzzles (the progress header only has six slots).")
     if not room.puzzles:
         errors.append("No puzzles found.")
 
@@ -179,9 +193,12 @@ SOLUTION can list several accepted answers separated by "|".
 REQUIRES lists puzzle IDs that must be solved first, or "none".
 Add the line "FINAL: yes" inside the one puzzle that lets the player escape.
 QUICK ACTIONS (optional) are up to 4 buttons shown at the start, separated by "|".
+DIFFICULTY (optional) is Easy, Medium or Hard (default Medium). It sets the number of turns and hint cost.
 You can write this in Word/Google Docs and export it as a PDF.
 
 ROOM NAME: My Room Name
+
+DIFFICULTY: Medium
 
 INTRO: Describe how the player ends up locked in and what they can see.
 

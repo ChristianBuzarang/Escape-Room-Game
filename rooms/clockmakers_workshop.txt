@@ -1,0 +1,77 @@
+ESCAPE ROOM TEMPLATE (anything above the first label is ignored)
+Rules: every puzzle starts with "PUZZLE ID:". Labels must be at the start of a line.
+SOLUTION can list several accepted answers separated by "|".
+REQUIRES lists puzzle IDs that must be solved first, or "none".
+Add the line "FINAL: yes" inside the one puzzle that lets the player escape.
+QUICK ACTIONS (optional) are up to 4 buttons shown at the start, separated by "|".
+DIFFICULTY is Easy, Medium or Hard. THEME picks the room look: study, ship, attic, lab, workshop or tomb.
+
+ROOM NAME: The Clockmaker's Workshop
+
+DIFFICULTY: Hard
+THEME: workshop
+
+INTRO: The shop bell jingles once as the door locks itself behind you. You are in the workshop of Mr. Tolliver, a clockmaker who vanished last winter, and every one of his clocks has stopped. Gears and springs cover a cluttered workbench, a tall clock looms against the far wall, and a large mirror hangs beside the door. Somewhere in this shop is the way out.
+
+QUICK ACTIONS: Look around | Examine the workbench | Look in the mirror | Inspect the tall clock
+
+PUZZLE ID: p1
+TITLE: The Mirror Clock
+DESCRIPTION: Every clock in the shop has stopped. A note pinned to the workbench reads: "I locked up at the true time, but I only saw the wall clock in the shop mirror, where it showed 8:25. The tool cabinet remembers the true time." The cabinet is fastened with a lock that has three number wheels.
+SOLUTION: 335 | 3 35
+REQUIRES: none
+REWARD: Brass Crank
+SUCCESS: The three wheels click to 335 and the cabinet swings open. Inside lies a small brass crank handle, worn smooth by many years of use.
+HINT 1: A mirror flips left and right. What does that do to the face of a clock?
+HINT 2: A clock seen in a mirror shows the time subtracted from 12:00.
+HINT 3: 12:00 minus 8:25 is 3:35, so the code is 335.
+WRONG: The wheels spin, but the cabinet stays locked. That is not the true time.
+
+PUZZLE ID: p2
+TITLE: The Gear Train
+DESCRIPTION: Three brass gears are meshed in a row on the workbench, each one driving the next. The first has 10 teeth, the second has 40 teeth and the third has 5 teeth. Your crank fits the first gear. A paper tag reads: "Turn the crank 8 times, then count how many times the last gear turns." The drawer beneath the gears has a lock with two number wheels.
+SOLUTION: 16 | sixteen
+REQUIRES: p1
+REWARD: Five-Tooth Gear
+SUCCESS: The drawer slides open. Inside lies a loose brass gear with just 5 teeth, stamped with a tiny number 5, and a note: "The tall clock keeps its secret in the pendulum."
+HINT 1: Turning the first gear 8 times moves a certain number of teeth past the point where it meets the next gear.
+HINT 2: 8 turns of a 10-tooth gear moves 80 teeth. Every gear in the row moves the same number of teeth. Divide by the teeth of the last gear.
+HINT 3: 80 teeth divided by 5 teeth is 16. Set the drawer lock to 16.
+WRONG: The wheels turn, but the drawer stays shut. Count the turns of the last gear.
+
+PUZZLE ID: p3
+TITLE: The Pendulum Cipher
+DESCRIPTION: The pendulum of the tall clock is stamped with a strange word: XUWNSL. Scratched beneath it are the words: "Walk every letter back along the alphabet by the teeth of the smallest gear." The case of the tall clock is locked with six letter wheels.
+SOLUTION: spring
+REQUIRES: p2
+REWARD: Cracked Iron Key
+SUCCESS: The six wheels click and the case of the tall clock swings open. Inside hangs the apprentices' ledger and a cracked iron key.
+HINT 1: The note says to walk each letter back. By how many steps? Think about the smallest gear.
+HINT 2: The smallest gear has 5 teeth. X back five steps is S, and U back five steps is P.
+HINT 3: The word is SPRING. Set the six wheels to SPRING.
+WRONG: The wheels turn, but the case stays shut. Check your count of the steps.
+
+PUZZLE ID: p4
+TITLE: The Apprentices' Ledger
+DESCRIPTION: The ledger's last page reads: "Someone broke the master clock last night. ADA says: 'Ben did it.' BEN says: 'Ada is lying.' CYRUS says: 'I did not do it.'" Below, Mr. Tolliver has added in red ink: "Exactly one of the three is telling the truth." The ledger's brass clasp opens only to the name of the apprentice who broke the clock.
+SOLUTION: cyrus
+REQUIRES: p3
+REWARD: Folded Page
+SUCCESS: The clasp springs open and a folded page falls out, written in Mr. Tolliver's hand: "The master clock holds the way out. Only the one who understood my clocks will open it."
+HINT 1: Try each apprentice as the culprit in turn. How many of the three statements would then be true?
+HINT 2: If Ada did it, or if Ben did it, two statements come out true. Only one suspect leaves exactly one true statement.
+HINT 3: Only if Cyrus broke the clock is exactly one statement true. Say Cyrus.
+WRONG: The clasp stays shut. That apprentice would make the wrong number of statements true.
+
+PUZZLE ID: p5
+TITLE: The Master Clock
+DESCRIPTION: The master clock stands in the middle of the shop, its glass door sealed with a lock that has five number wheels. Engraved around the lock are two lines: "First, the true time I locked up. Then, the turns of the last gear."
+SOLUTION: 33516 | 335 16
+REQUIRES: p4
+FINAL: yes
+REWARD: Shop Door Key
+SUCCESS: The five wheels click into place, the master clock chimes for the first time in years, and every stopped clock in the shop springs back to life. The front door unlocks with a heavy clunk. You are free.
+HINT 1: The engraving asks for two answers you have already found. Which two?
+HINT 2: The true time came from the mirror clock, and the turns came from the gear train.
+HINT 3: The true time was 335 and the last gear turned 16 times, so the code is 33516.
+WRONG: The five wheels turn, but the glass door stays sealed. Those numbers are not right.
