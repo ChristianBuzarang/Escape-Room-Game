@@ -96,7 +96,9 @@ def render_lobby_sidebar() -> None:
           <div class="s">Property of the Investigator</div>
           <div class="t">Case Files</div>
         </div>""")
-        with st.container(key="guide"):
+        # "lobby_guide" (not "guide"): the in-game sidebar has its own "game_guide" container, and two
+        # containers sharing one key raise StreamlitDuplicateElementKey if both land in one run.
+        with st.container(key="lobby_guide"):
             with st.expander("How it works", expanded=True):
                 _html("""
                 <div class="field-guide">

@@ -578,8 +578,8 @@ html, body, .stApp, .stMarkdown, p, li{font-family:var(--f-body);}
 }
 .field-guide{font-family:var(--f-body); font-size:1rem; color:var(--muted); line-height:1.5; padding-bottom:.85rem;}
 .field-guide code{font-family:var(--f-type); background:rgba(201,162,74,.12); color:var(--brass-hi); padding:0 .3rem; border-radius:3px;}
-[data-testid="stSidebar"] .st-key-guide [data-testid="stExpander"] details{background:rgba(0,0,0,.25); border-color:rgba(201,162,74,.25); box-shadow:none;}
-[data-testid="stSidebar"] .st-key-guide [data-testid="stExpander"] summary p{color:var(--muted);}
+[data-testid="stSidebar"] :is(.st-key-lobby_guide, .st-key-game_guide) [data-testid="stExpander"] details{background:rgba(0,0,0,.25); border-color:rgba(201,162,74,.25); box-shadow:none;}
+[data-testid="stSidebar"] :is(.st-key-lobby_guide, .st-key-game_guide) [data-testid="stExpander"] summary p{color:var(--muted);}
 
 /* scrollbars */
 ::-webkit-scrollbar{width:10px;}
@@ -665,7 +665,7 @@ ICON_CSS = "<style>" + """
     _mask_icon('.st-key-relight_zone .stButton > button p', "match", "1.3em"),
     _mask_icon('.st-key-replay_zone .stButton > button p', "key", "1.3em"),
     _mask_icon('.st-key-clues_box [data-testid="stExpander"] summary p', "scroll", "1.25em"),
-    _mask_icon('.st-key-guide [data-testid="stExpander"] summary p', "compass", "1.15em"),
+    _mask_icon(':is(.st-key-lobby_guide, .st-key-game_guide) [data-testid="stExpander"] summary p', "compass", "1.15em"),
 ]) + """
 .st-key-clues_box [data-testid="stExpander"] summary p::before{color:var(--wax);}
 

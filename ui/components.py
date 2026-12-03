@@ -330,7 +330,7 @@ def render_sidebar(game: dict, stages: list[str], on_hint, on_restart, on_rooms=
             _html(f'<div class="hint-meta">Each hint burns {cost} extra turn{"s" if cost != 1 else ""} in this room.</div>')
 
         st.write("")
-        with st.container(key="guide"):
+        with st.container(key="game_guide"):
             with st.expander("Field Guide"):
                 _html("""
                 <div class="field-guide">
@@ -406,5 +406,6 @@ def render_quick_actions(actions: list[str], on_pick) -> None:
     with st.container(key="quick_actions"):
         _html('<div class="qa-label">Try something…</div>')
         cols = st.columns(len(actions))
-        for col, a in zip(cols, actions):
-            col.button(a, key=f"qa_{a}", on_click=on_pick, args=(a,))
+        # keyed by position, not text: two suggestions with the same wording would otherwise collide
+        for i, (col, a) in enumerate(zip(cols, actions)):
+            col.button(a, key=f"qa_{i}", on_click=on_pick, args=(a,))
