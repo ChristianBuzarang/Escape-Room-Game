@@ -393,24 +393,26 @@ html, body, .stApp, .stMarkdown, p, li{font-family:var(--f-body);}
 .stApp:has(.lo-overlay) [data-testid="stMainBlockContainer"],
 .stApp:has(.lo-overlay) [data-testid="stMain"] .block-container{z-index:auto;}
 .stApp:has(.lo-overlay) [data-testid="stBottom"]{z-index:0; pointer-events:none;}
-.stApp:has(.lo-overlay) [data-testid="stSidebar"],
-.stApp:has(.lo-overlay) [data-testid="stBottom"],
-.stApp:has(.lo-overlay) [data-testid="stHeader"]{filter:brightness(.22) saturate(.5);}
-.stApp:has(.lo-overlay)::before{opacity:0; animation:none;}
+.stApp:has(.lo-overlay:not(.play)) [data-testid="stSidebar"],
+.stApp:has(.lo-overlay:not(.play)) [data-testid="stBottom"],
+.stApp:has(.lo-overlay:not(.play)) [data-testid="stHeader"]{filter:brightness(.22) saturate(.5);}
+.stApp:has(.lo-overlay:not(.play))::before{opacity:0; animation:none;}
 
-/* ── the sequence ── */
-.lo-overlay.play .lo-dark{animation:lo-dark 2.9s ease-in both;}
-.lo-overlay.play .lo-flame{animation:lo-flame 2.5s ease-in both;}
-.lo-overlay.play .lo-halo{animation:lo-halo 2.5s ease-in both;}
-.lo-overlay.play .lo-wax, .lo-overlay.play .lo-dish{animation:lo-lit 2.6s ease-in both;}
-.lo-overlay.play .lo-wick::after{animation:lo-ember 2.4s ease-out 2.3s both;}
-.lo-overlay.play .lo-smoke{animation:lo-smoke 3.2s ease-out 2.25s both;}
-.lo-overlay.play .lo-smoke path{animation:lo-draw 3.2s ease-out 2.25s both;}
-.lo-overlay.play .lo-msg{animation:lo-reveal 1.8s ease-out 3.6s both;}
-.st-key-relight_zone{animation:lo-reveal 1.2s ease-out 4.6s both;}
+/* ── the sequence (3.5s reading delay before lights-out begins) ── */
+.lo-overlay.play{animation:lo-show 0.01s linear 3.5s both;}
+.lo-overlay.play .lo-dark{animation:lo-dark 2.9s ease-in 3.5s both;}
+.lo-overlay.play .lo-flame{animation:lo-flame 2.5s ease-in 3.5s both;}
+.lo-overlay.play .lo-halo{animation:lo-halo 2.5s ease-in 3.5s both;}
+.lo-overlay.play .lo-wax, .lo-overlay.play .lo-dish{animation:lo-lit 2.6s ease-in 3.5s both;}
+.lo-overlay.play .lo-wick::after{animation:lo-ember 2.4s ease-out 5.8s both;}
+.lo-overlay.play .lo-smoke{animation:lo-smoke 3.2s ease-out 5.75s both;}
+.lo-overlay.play .lo-smoke path{animation:lo-draw 3.2s ease-out 5.75s both;}
+.lo-overlay.play .lo-msg{animation:lo-reveal 1.8s ease-out 7.1s both;}
+.stApp:has(.lo-overlay.play) .st-key-relight_zone{animation:lo-reveal 1.2s ease-out 8.1s both;}
 .stApp:has(.lo-overlay.play) [data-testid="stSidebar"],
 .stApp:has(.lo-overlay.play) [data-testid="stBottom"],
-.stApp:has(.lo-overlay.play) [data-testid="stHeader"]{animation:lo-dim 2.9s ease-in both;}
+.stApp:has(.lo-overlay.play) [data-testid="stHeader"]{animation:lo-dim 2.9s ease-in 3.5s both;}
+@keyframes lo-show{from{opacity:0} to{opacity:1}}
 
 @keyframes lo-flame{
   0%  {opacity:1; transform:scale(1) skewX(0)}

@@ -31,7 +31,7 @@ def _engine() -> tuple[str, str]:
     return _cache["version"], _cache["engine"]
 
 DIAL_MS = 800          # length of the dial-clicking sound (matches S.dial in escape_fx.js)
-LIGHTS_OUT_SNUFF_MS = 2150   # the flame dies at about this moment of the lights-out animation
+LIGHTS_OUT_SNUFF_MS = 5650   # 3.5s reading delay + 2.15s until the flame dies
 
 # words that tell us what the player is doing
 _ATTEMPT = r"\b(try|tried|enter|input|code|answer|password|combination|guess|dial|spin|turn)\b|\d{2,}"

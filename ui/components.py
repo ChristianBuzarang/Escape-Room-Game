@@ -190,7 +190,9 @@ def render_end_banner(status: str, turns_left: int, delay_ms: int = 0, stats: di
         held = bool(delay_ms)
         hold = ("<style>"
                 ".stApp .st-key-replay_zone{animation:lo-reveal .8s ease-out .7s both;}"
+                ".stApp .st-key-endrooms_zone{animation:lo-reveal .8s ease-out .9s both;}"
                 ".stApp:has(.banner.hold) .st-key-replay_zone,"
+                ".stApp:has(.banner.hold) .st-key-endrooms_zone,"
                 ".banner.hold, .banner.hold *, .banner.hold *::before, .banner.hold *::after"
                 "{animation-play-state:paused !important;}"
                 "</style>" if held else "")

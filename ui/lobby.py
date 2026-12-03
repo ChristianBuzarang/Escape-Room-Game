@@ -173,8 +173,9 @@ LOBBY_CSS = "<style>" + """
 /* on the defeat screen the same button floats above the dark, just under "Strike a new match" */
 .stApp .st-key-lostrooms_zone{
   position:fixed; left:50%; bottom:max(10px, calc(13vh - 64px)); transform:translateX(-50%); width:min(300px, 80vw); z-index:110;
-  display:flex; flex-direction:column; align-items:center; animation:lo-reveal 1.2s ease-out 4.9s both;
+  display:flex; flex-direction:column; align-items:center;
 }
+.stApp:has(.lo-overlay.play) .st-key-lostrooms_zone{animation:lo-reveal 1.2s ease-out 8.4s both;}
 .stApp .st-key-lostrooms_zone > div,
 .stApp .st-key-lostrooms_zone [data-testid="stElementContainer"],
 .stApp .st-key-lostrooms_zone .stButton{width:100%; display:flex; justify-content:center;}

@@ -885,12 +885,13 @@
     try { W.localStorage.setItem(LS_KEY, muted ? 'off' : 'on'); } catch (e) {}
     if (muted) { stopScribble(); ambStop(0.3); tenStop(0.3); stopMusic(0.4); }
     paintBtn();
+    syncSliders();
     unlock();
     if (!muted) { if (!music.paused) musFadeTo(1.5); play('chime'); ambStart(); if (tenActive && tenLeft) tensionSet(tenLeft, tenMax); }
   });
   D.body.appendChild(btn);
 
-  // volume panel: two sliders (Effects / Ambience), remembered between visits
+  // volume panel: Music / Effects / Ambience sliders, remembered between visits
   ['esc-vol-toggle', 'esc-vol'].forEach(function (id) { var o = D.getElementById(id); if (o && o.parentNode) o.parentNode.removeChild(o); });
   var volBtn = D.createElement('button');
   volBtn.id = 'esc-vol-toggle'; volBtn.type = 'button';
@@ -902,9 +903,17 @@
                     '<label>Effects <span id="esc-vol-sfx-v"></span></label><input id="esc-vol-sfx" type="range" min="0" max="100" aria-label="Effects volume">' +
                     '<label>Ambience <span id="esc-vol-amb-v"></span></label><input id="esc-vol-amb" type="range" min="0" max="100" aria-label="Ambience volume">';
   function saveVol(key, v) { try { W.localStorage.setItem(key, String(v)); } catch (e) {} }
+  var sliderBindings = [];
+  function syncSliders() {
+    sliderBindings.forEach(function (b) {
+      var val = muted ? 0 : Math.round(b.get() * 100);
+      b.inp.value = val;
+      b.out.textContent = val + '%';
+    });
+  }
   function bindSlider(id, get, set) {
     var inp = panel.querySelector('#' + id), out = panel.querySelector('#' + id + '-v');
-    inp.value = Math.round(get() * 100); out.textContent = inp.value + '%';
+    sliderBindings.push({ inp: inp, out: out, get: get });
     inp.addEventListener('input', function () { out.textContent = inp.value + '%'; set(inp.value / 100); });
     return inp;
   }
@@ -921,6 +930,7 @@
     ambVol = v; saveVol(LS_AMB, v);
     if (ambBus) ambBus.gain.setTargetAtTime(v, ctx.currentTime, 0.03);
   });
+  syncSliders();
   var panelTimer = 0;
   function openPanel(on) { W.clearTimeout(panelTimer); panel.classList.toggle('open', on); }
   volBtn.addEventListener('click', function () { openPanel(!panel.classList.contains('open')); });
