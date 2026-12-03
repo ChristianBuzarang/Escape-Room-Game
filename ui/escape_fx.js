@@ -800,7 +800,7 @@
     }
     if (tg && tg.closest('summary')) { play('page'); return; }   // opening / closing Clues, Field Guide
     var b = tg ? tg.closest('button') : null;
-    if (!b || b.id === 'esc-sound-toggle') return;
+    if (!b || b.id === 'esc-sound-toggle' || b.id === 'esc-help-btn' || b.closest('#esc-tour-card')) return;  // they play their own sounds
     if (b.closest('[data-testid="stChatInput"]')) {
       var ta = b.closest('[data-testid="stChatInput"]').querySelector('textarea');
       return;
@@ -984,7 +984,194 @@
   });
   D.body.appendChild(panel);
 
+  /* ───────────────────────── walkthrough ("How it works") + the ? button under the moon ─────────────────────────
+   * Shown by itself once per browser (remembered in localStorage); the ? button replays it any time.
+   * Each step can point at a part of the page: a spotlight ring dims everything else and the card sits
+   * beside it. Steps whose target is not on this screen (e.g. the chat box in the room picker) are shown
+   * centred instead, so one tour works on both screens. Pure DOM: opening or paging it never reruns Streamlit. */
+  var LS_TOUR = 'escape-room-tour';
+  var TOUR = [
+    { title: 'Welcome, Investigator',
+      body: 'Every room is a locked puzzle chain. Solve each lock, in order, to escape before your candle burns out.' },
+    { target: '[class*="st-key-roomcard_"]', title: 'Pick a room',
+      body: '<b>Easy</b> rooms give you the most turns and free hints. <b>Hard</b> rooms give you the fewest, and every hint burns an extra turn.' },
+    { target: '[data-testid="stChatInput"]', title: 'Say what you would do',
+      body: 'Type it in plain words: <i>look around</i>, <i>examine the desk</i>, <i>try code 1234</i>. Every action burns one turn.' },
+    { target: '.st-key-hint_zone', title: 'Stuck?',
+      body: 'Ask the Game Master for a hint. Hints go from a gentle nudge to the full answer.' },
+    { target: '#esc-sound-toggle', title: 'Sound',
+      body: 'Music and room sounds. Hover for the volume sliders, click to mute.' },
+    { target: '#esc-theme-toggle', title: 'Light or dark',
+      body: 'Switch between candlelit parchment and dark leather.' },
+    { target: '#esc-help-btn', title: 'Need this again?',
+      body: 'Escape a room, then come back here to pick another. Click <b>?</b> any time to replay this walkthrough.' }
+  ];
+  var ICON_HELP = '<svg viewBox="0 0 32 32" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11.6 11.8a4.6 4.6 0 0 1 8.9 1.4c0 3-4.5 3.6-4.5 6.6"/><circle cx="16" cy="24.2" r=".9" fill="currentColor"/></svg>';
+
+  var TOUR_CSS = '' +
+    '#esc-help-btn{position:fixed;top:calc(3.6rem + 96px);right:1.22rem;z-index:1001;width:36px;height:36px;border-radius:50%;' +
+    'display:grid;place-items:center;cursor:pointer;color:#e6c870;border:1px solid #7a5a1c;background:#2b1810;padding:0;' +
+    'box-shadow:0 2px 8px rgba(0,0,0,.5);transition:transform .15s,filter .15s;}' +
+    '#esc-help-btn:hover{transform:scale(1.1);filter:brightness(1.18);border-color:#f0d58a;}' +
+    '#esc-help-btn:active{transform:scale(.94);}' +
+    '#esc-tour-shade{position:fixed;inset:0;z-index:1000040;background:transparent;}' +
+    '#esc-tour-shade.solo{background:rgba(12,7,4,.72);}' +
+    '#esc-tour-spot{position:fixed;z-index:1000041;pointer-events:none;border-radius:12px;border:2px solid #f0d58a;' +
+    'box-shadow:0 0 0 200vmax rgba(12,7,4,.72),0 0 22px rgba(240,213,138,.55);transition:left .25s,top .25s,width .25s,height .25s;}' +
+    '#esc-tour-card{position:fixed;z-index:1000042;width:min(340px,calc(100vw - 24px));box-sizing:border-box;padding:1.15rem 1.2rem 1rem;' +
+    'border-radius:14px;background:linear-gradient(180deg,#2f1c12,#1a0f09);border:1px solid rgba(201,162,74,.6);color:#ecdcb6;' +
+    'box-shadow:0 0 0 1px rgba(0,0,0,.6),0 22px 50px rgba(0,0,0,.7),inset 0 1px 0 rgba(240,213,138,.12);' +
+    'font-family:var(--f-body,Georgia,serif);transition:left .25s,top .25s;}' +
+    '#esc-tour-card .k{font-family:var(--f-type,"Courier New",monospace);font-size:.7rem;letter-spacing:.24em;text-transform:uppercase;color:#b9a67e;}' +
+    '#esc-tour-card h3{font-family:var(--f-label,Georgia,serif);font-weight:400;font-size:1.45rem;line-height:1.2;margin:.25rem 0 .45rem;color:#f0d58a;padding:0;}' +
+    '#esc-tour-card p{font-size:1.08rem;line-height:1.45;margin:0 0 .95rem;color:#ecdcb6;}' +
+    '#esc-tour-card p b{color:#f0d58a;}' +
+    '#esc-tour-card .row{display:flex;align-items:center;justify-content:space-between;gap:.6rem;}' +
+    '#esc-tour-card .dots{display:flex;gap:5px;}' +
+    '#esc-tour-card .dots i{width:7px;height:7px;border-radius:50%;border:1px solid #c9a24a;display:block;}' +
+    '#esc-tour-card .dots i.on{background:#c9a24a;}' +
+    '#esc-tour-card button{font:inherit;font-size:.95rem;cursor:pointer;border-radius:8px;padding:.35rem .85rem;margin:0;}' +
+    '#esc-tour-card .skip{background:none;border:none;color:#b9a67e;text-decoration:underline;padding:.35rem .2rem;}' +
+    '#esc-tour-card .back{background:transparent;color:#ecdcb6;border:1px solid rgba(201,162,74,.45);}' +
+    '#esc-tour-card .next{background:linear-gradient(180deg,#e6c870,#c9a24a);color:#2a160a;border:1px solid #7a5a1c;font-weight:600;}' +
+    '#esc-tour-card button:focus-visible{outline:2px solid #f0d58a;outline-offset:2px;}' +
+    '@media (prefers-reduced-motion:reduce){#esc-tour-spot,#esc-tour-card{transition:none}}';
+  var tourStyle = D.createElement('style');
+  tourStyle.id = 'esc-tour-style';
+  tourStyle.textContent = TOUR_CSS;
+  D.head.appendChild(tourStyle);
+
+  ['esc-help-btn', 'esc-tour-shade', 'esc-tour-spot', 'esc-tour-card'].forEach(function (id) {
+    var o = D.getElementById(id); if (o && o.parentNode) o.parentNode.removeChild(o);
+  });
+  var helpBtn = D.createElement('button');
+  helpBtn.id = 'esc-help-btn';
+  helpBtn.type = 'button';
+  helpBtn.innerHTML = ICON_HELP;
+  helpBtn.title = 'How it works';
+  helpBtn.setAttribute('aria-label', 'How it works: replay the walkthrough');
+  helpBtn.addEventListener('click', function () { unlock(); play('page'); openTour(); });
+  D.body.appendChild(helpBtn);
+
+  var tourShade = null, tourSpot = null, tourCard = null, tourStep = 0, tourTimer = 0, tourBack = null;
+  function tourTarget(step) {
+    if (!step.target) return null;
+    var el = D.querySelector(step.target);
+    if (!el) return null;
+    var r = el.getBoundingClientRect();
+    return (r.width > 0 && r.height > 0) ? el : null;
+  }
+  function placeTour() {
+    if (!tourCard) return;
+    var el = tourTarget(TOUR[tourStep]);
+    var vw = W.innerWidth, vh = W.innerHeight, cw = tourCard.offsetWidth, ch = tourCard.offsetHeight, gap = 14;
+    if (!el) {
+      tourSpot.style.display = 'none';
+      tourShade.className = 'solo';
+      tourCard.style.left = Math.round((vw - cw) / 2) + 'px';
+      tourCard.style.top = Math.round((vh - ch) / 2) + 'px';
+      return;
+    }
+    var r = el.getBoundingClientRect(), pad = 6;
+    tourShade.className = '';
+    tourSpot.style.display = 'block';
+    tourSpot.style.left = Math.round(r.left - pad) + 'px';
+    tourSpot.style.top = Math.round(r.top - pad) + 'px';
+    tourSpot.style.width = Math.round(r.width + pad * 2) + 'px';
+    tourSpot.style.height = Math.round(r.height + pad * 2) + 'px';
+    var top;
+    if (r.bottom + pad + gap + ch <= vh - 8) top = r.bottom + pad + gap;          // below the target
+    else if (r.top - pad - gap - ch >= 8) top = r.top - pad - gap - ch;           // above it
+    else top = Math.max(8, Math.min(vh - ch - 8, r.top + r.height / 2 - ch / 2)); // beside it
+    var left = r.left + r.width / 2 - cw / 2;
+    if (r.width < 80 && r.left > vw / 2 && top > r.top - ch && top < r.bottom) left = r.left - pad - gap - cw;
+    tourCard.style.left = Math.round(Math.max(12, Math.min(vw - cw - 12, left))) + 'px';
+    tourCard.style.top = Math.round(top) + 'px';
+  }
+  function showStep(i) {
+    tourStep = Math.max(0, Math.min(TOUR.length - 1, i));
+    var s = TOUR[tourStep], last = tourStep === TOUR.length - 1, dots = '';
+    for (var k = 0; k < TOUR.length; k++) dots += '<i class="' + (k === tourStep ? 'on' : '') + '"></i>';
+    tourCard.innerHTML =
+      '<div class="k">How it works · ' + (tourStep + 1) + ' of ' + TOUR.length + '</div>' +
+      '<h3 id="esc-tour-title">' + s.title + '</h3><p>' + s.body + '</p>' +
+      '<div class="row"><button type="button" class="skip">' + (last ? '' : 'Skip') + '</button>' +
+      '<div class="dots" aria-hidden="true">' + dots + '</div><div>' +
+      (tourStep > 0 ? '<button type="button" class="back">Back</button> ' : '') +
+      '<button type="button" class="next">' + (last ? 'Start exploring' : 'Next') + '</button></div></div>';
+    var skip = tourCard.querySelector('.skip');
+    if (last) skip.style.visibility = 'hidden';
+    skip.addEventListener('click', function () { closeTour(); });
+    var back = tourCard.querySelector('.back');
+    if (back) back.addEventListener('click', function () { play('page'); showStep(tourStep - 1); });
+    tourCard.querySelector('.next').addEventListener('click', function () {
+      if (last) { closeTour(); return; }
+      play('page'); showStep(tourStep + 1);
+    });
+    var el = tourTarget(s);
+    if (el) {
+      var r = el.getBoundingClientRect();
+      if (r.top < 0 || r.bottom > W.innerHeight) el.scrollIntoView({ block: 'center' });
+    }
+    placeTour();
+    W.requestAnimationFrame(placeTour);
+    tourCard.querySelector('.next').focus({ preventScroll: true });
+  }
+  function onTourKey(e) {
+    if (!tourCard) return;
+    if (e.key === 'Escape') { e.preventDefault(); closeTour(); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); if (tourStep < TOUR.length - 1) showStep(tourStep + 1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); if (tourStep > 0) showStep(tourStep - 1); }
+    else if (e.key === 'Tab') {   // keep keyboard focus inside the dialog
+      var f = tourCard.querySelectorAll('button:not([style*="hidden"])');
+      if (!f.length) return;
+      var first = f[0], lastEl = f[f.length - 1];
+      if (e.shiftKey && D.activeElement === first) { e.preventDefault(); lastEl.focus(); }
+      else if (!e.shiftKey && D.activeElement === lastEl) { e.preventDefault(); first.focus(); }
+    }
+  }
+  function openTour() {
+    if (tourCard) { showStep(0); return; }
+    tourBack = D.activeElement;
+    tourShade = D.createElement('div'); tourShade.id = 'esc-tour-shade';
+    tourSpot = D.createElement('div'); tourSpot.id = 'esc-tour-spot';
+    tourCard = D.createElement('div'); tourCard.id = 'esc-tour-card';
+    tourCard.setAttribute('role', 'dialog');
+    tourCard.setAttribute('aria-modal', 'true');
+    tourCard.setAttribute('aria-labelledby', 'esc-tour-title');
+    D.body.appendChild(tourShade); D.body.appendChild(tourSpot); D.body.appendChild(tourCard);
+    D.addEventListener('keydown', onTourKey, true);
+    W.addEventListener('resize', placeTour);
+    W.addEventListener('scroll', placeTour, true);
+    showStep(0);
+  }
+  function closeTour(keepUnseen) {
+    if (keepUnseen !== true) { try { W.localStorage.setItem(LS_TOUR, 'done'); } catch (e) {} }
+    D.removeEventListener('keydown', onTourKey, true);
+    W.removeEventListener('resize', placeTour);
+    W.removeEventListener('scroll', placeTour, true);
+    [tourShade, tourSpot, tourCard].forEach(function (el) { if (el && el.parentNode) el.parentNode.removeChild(el); });
+    tourShade = tourSpot = tourCard = null;
+    if (tourBack && tourBack.focus) { try { tourBack.focus({ preventScroll: true }); } catch (e) {} }
+  }
+  ESC.tour = openTour;
+
+  // first visit: open by itself once the page has drawn (and not over the "thinking" dialog)
+  var tourSeen = false;
+  try { tourSeen = W.localStorage.getItem(LS_TOUR) === 'done'; } catch (e) { tourSeen = true; }
+  function autoTour(tries) {
+    if (tourCard) return;
+    var ready = D.querySelector('.ls-header, [data-testid="stChatInput"]') && !D.querySelector('.esc-loader');
+    if (ready) openTour();
+    else if (tries > 0) tourTimer = W.setTimeout(function () { autoTour(tries - 1); }, 500);
+  }
+  if (!tourSeen) tourTimer = W.setTimeout(function () { autoTour(20); }, 700);
+
   ESC.destroy = function () {
+    W.clearTimeout(tourTimer);
+    if (tourCard) closeTour(true);
+    if (helpBtn.parentNode) helpBtn.parentNode.removeChild(helpBtn);
+    if (tourStyle.parentNode) tourStyle.parentNode.removeChild(tourStyle);
     stopScribble(); finishAll(); ambStop(0.1); tenStop(0.1); if (waitCancel) waitCancel();
     if (musFade) { W.clearInterval(musFade); musFade = null; }
     try { music.pause(); music.removeAttribute('src'); music.load(); } catch (e) {}

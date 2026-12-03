@@ -96,18 +96,11 @@ def render_lobby_sidebar() -> None:
           <div class="s">Property of the Investigator</div>
           <div class="t">Case Files</div>
         </div>""")
-        # "lobby_guide" (not "guide"): the in-game sidebar has its own "game_guide" container, and two
-        # containers sharing one key raise StreamlitDuplicateElementKey if both land in one run.
+        # "How it works" is now the walkthrough dialog (ui/escape_fx.js): it opens by itself on the first
+        # visit, and the ? button under the moon replays it. The sidebar just points to it.
         with st.container(key="lobby_guide"):
-            with st.expander("How it works", expanded=True):
-                _html("""
-                <div class="field-guide">
-                Every room is a locked puzzle chain. Type what you would do, in plain words,
-                and solve each lock to escape.<br><br>
-                <b>Easy</b> rooms give you the most turns and free hints.
-                <b>Hard</b> rooms give you the fewest, and every hint burns an extra turn.<br><br>
-                Escape a room, then come back here to pick another.
-                </div>""")
+            _html('<div class="field-guide">New here? Click the <b>?</b> button at the top right '
+                  'for a quick walkthrough of how to play.</div>')
 
 
 LOBBY_CSS = "<style>" + """
