@@ -252,7 +252,9 @@ def _sync_theme() -> None:
     st.query_params["theme"] = "dark" if st.session_state.get("dark_mode") else "light"
 
 
-def render_sidebar(game: dict, stages: list[str], on_hint, on_restart, on_rooms=None, max_slots: int = 6) -> None:
+def render_sidebar(game: dict, stages: list[str], on_hint, on_restart, on_rooms=None, max_slots: int = 6,
+                   busy: bool = False) -> None:
+    """busy=True while the Game Master is writing a reply: the hint button is locked until it finishes."""
     with st.sidebar:
         room_line = (f'<div class="kit-room">{html.escape(game["room_name"])}'
                      f' <span class="d">· {html.escape(game["difficulty"])}</span></div>'
@@ -323,7 +325,7 @@ def render_sidebar(game: dict, stages: list[str], on_hint, on_restart, on_rooms=
         tier_used = game["hint_tier"]
         next_tier = min(tier_used + 1, 3)
         with st.container(key="hint_zone"):
-            st.button("Ask for a Hint", on_click=on_hint, disabled=not playing or tier_used >= 3, key="hint_btn", use_container_width=True)
+            st.button("Ask for a Hint", on_click=on_hint, disabled=busy or not playing or tier_used >= 3, key="hint_btn", use_container_width=True)
         _html(f'<div class="hint-meta">Next: {TIER_NAMES[next_tier] if tier_used < 3 else "No hints left for this lock"} {_pips(tier_used)}</div>')
         cost = game.get("hint_cost", 0)
         if cost and playing:
@@ -402,10 +404,10 @@ def render_clue_cards(clues: list, total: int | None = None) -> str:
     return f'<div class="casefile">{head}{"".join(cards)}</div>'
 
 
-def render_quick_actions(actions: list[str], on_pick) -> None:
+def render_quick_actions(actions: list[str], on_pick, disabled: bool = False) -> None:
     with st.container(key="quick_actions"):
         _html('<div class="qa-label">Try something…</div>')
         cols = st.columns(len(actions))
         # keyed by position, not text: two suggestions with the same wording would otherwise collide
         for i, (col, a) in enumerate(zip(cols, actions)):
-            col.button(a, key=f"qa_{i}", on_click=on_pick, args=(a,))
+            col.button(a, key=f"qa_{i}", on_click=on_pick, args=(a,), disabled=disabled)

@@ -49,6 +49,8 @@ def start_game(path: str) -> None:
     st.session_state.start_ts = time.time()  # for the win-screen stats
     st.session_state.end_ts = None
     st.session_state.result_saved = False
+    st.session_state.gm_busy = False  # True while the Game Master is writing a reply (input locked)
+    st.session_state.gm_pending = None  # the queued turn: ("act", text) or ("hint", None)
 
 
 def restart_game() -> None:
@@ -111,38 +113,50 @@ if st.session_state.screen == "lobby":
 game = st.session_state.game
 
 
-def submit_action(text: str) -> None:
-    text = text.strip()
-    if not text or game["status"] != "playing":
+# ───────────────────────── turn queue ─────────────────────────
+# Sending an action (chat box, quick action or hint) only queues it and locks the controls. The page is
+# then drawn with the chat box, quick actions and hint button disabled, the Game Master's reply is
+# generated at the bottom of that run, and a final rerun unlocks everything. So a player can never
+# send a second message while a reply is still being written.
+def _can_send() -> bool:
+    return game["status"] == "playing" and not st.session_state.get("gm_busy")
+
+
+def queue_action(text: str) -> None:
+    text = (text or "").strip()
+    if not text or not _can_send():
         return
     st.session_state.messages.append({"role": "player", "text": text, "turn": game["turn"] + 1})
-    st.session_state.messages.append(engine.take_action(game, text))
+    st.session_state.gm_pending = ("act", text)
+    st.session_state.gm_busy = True
 
 
 def request_hint() -> None:
-    if game["status"] != "playing":
+    if not _can_send():
         return
     st.session_state.messages.append({"role": "player", "text": "(asks the Game Master for a hint)", "turn": None})
-    st.session_state.messages.append(engine.get_hint(game))
+    st.session_state.gm_pending = ("hint", None)
+    st.session_state.gm_busy = True
 
 
-# Read the chat input first so the sidebar and feed render the updated state on this same run.
-prompt = st.chat_input(
+busy = st.session_state.get("gm_busy", False)
+
+# on_submit runs before this script, so this very run already draws the input locked.
+st.chat_input(
     "What do you want to do?",
-    disabled=game["status"] != "playing",
+    key="chat_box",
+    on_submit=lambda: queue_action(st.session_state.get("chat_box")),
+    disabled=busy or game["status"] != "playing",
     max_chars=300,  # keeps one huge message from burning API credit
 )
-if prompt:
-    was_playing = game["status"] == "playing"
-    with st.container(key="gm_spinner"):
-        with st.spinner("The Game Master dips the quill"):
-            submit_action(prompt)
-    if was_playing and game["status"] != "playing":
-        st.rerun()  # re-render so the chat input disables on game end
+
+if err := st.session_state.pop("gm_error", None):
+    st.toast(err)
 
 
 # ───────────────────────── layout ─────────────────────────
-render_sidebar(game, game["stages"], on_hint=request_hint, on_restart=restart_game, on_rooms=go_to_lobby)
+render_sidebar(game, game["stages"], on_hint=request_hint, on_restart=restart_game, on_rooms=go_to_lobby,
+               busy=busy)
 render_header(game["stages"], game["stage"], just_solved=game.get("just_solved", False),
               room_name=game["room_name"], difficulty=game["difficulty"], theme=THEME)
 
@@ -164,7 +178,7 @@ place = ROOM_NOUN.get(THEME, "room")
 
 if game["status"] == "playing":
     if len(st.session_state.messages) <= 2:
-        render_quick_actions(engine.quick_actions(game), on_pick=submit_action)
+        render_quick_actions(engine.quick_actions(game), on_pick=queue_action, disabled=busy)
 elif game["status"] == "lost":
     # Full-screen "lights out": animates only on the first render after defeat,
     # later reruns (e.g. opening the sidebar) show the settled dark state.
@@ -199,4 +213,26 @@ else:
     with mid.container(key="endrooms_zone"):
         st.button("Choose another room", on_click=go_to_lobby, key="rooms_after_win")
 
-inject_effects(plan)  # last, so the message it animates is already on the page
+inject_effects(plan)  # after the feed, so the message it animates is already on the page
+
+# ───────────────────────── Game Master reply ─────────────────────────
+# Runs only on the locked run drawn above (player's message already on the page, controls disabled).
+if st.session_state.get("gm_pending"):
+    with st.container(key="gm_spinner"):
+        with st.spinner("The Game Master dips the quill"):
+            # No Streamlit calls between claiming the turn and unlocking: an interrupted run (e.g. the
+            # theme switch clicked mid-reply) then either leaves the turn queued for the next run or
+            # has already finished it, so a turn is never lost or generated twice.
+            kind, text = st.session_state.gm_pending
+            st.session_state.gm_pending = None
+            try:
+                reply = engine.get_hint(game) if kind == "hint" else engine.take_action(game, text)
+                st.session_state.messages.append(reply)
+            except Exception as exc:  # keep the game usable: drop the unanswered message so it can be retried
+                print(f"[turn error] {type(exc).__name__}: {exc}")
+                if st.session_state.messages and st.session_state.messages[-1]["role"] == "player":
+                    st.session_state.messages.pop()
+                st.session_state.gm_error = "The Game Master lost the thread. Please try that again."
+            finally:
+                st.session_state.gm_busy = False
+    st.rerun()  # redraw with the reply and the controls unlocked
