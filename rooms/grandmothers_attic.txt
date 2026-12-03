@@ -1,0 +1,53 @@
+ESCAPE ROOM TEMPLATE (anything above the first label is ignored)
+Rules: every puzzle starts with "PUZZLE ID:". Labels must be at the start of a line.
+SOLUTION can list several accepted answers separated by "|".
+REQUIRES lists puzzle IDs that must be solved first, or "none".
+Add the line "FINAL: yes" inside the one puzzle that lets the player escape.
+QUICK ACTIONS (optional) are up to 4 buttons shown at the start, separated by "|".
+DIFFICULTY is Easy, Medium or Hard. THEME picks the room look: study, ship, attic, lab, workshop or tomb.
+
+ROOM NAME: The Grandmother's Attic
+
+DIFFICULTY: Easy
+THEME: attic
+
+INTRO: You climb the creaking ladder to your grandmother's attic to look for her old music box, and the trapdoor drops shut behind you with a latch that will not budge. Dust drifts through a shaft of moonlight from a round window. An old trunk sits beneath it, a music box rests on a shelf, and a dressmaker's dummy stands in the corner wearing three ribbons. Somewhere up here is the way back down.
+
+QUICK ACTIONS: Look around | Open the old trunk | Look at the dummy | Check the music box
+
+PUZZLE ID: p1
+TITLE: The Wedding Photograph
+DESCRIPTION: The old trunk under the round window is fastened with a brass padlock that has four number wheels. Pinned to the rafter above it is a faded wedding photograph. On the back, in Grandmother's careful handwriting, it says: "Grandpa and me, June 1948. The same year we locked this trunk."
+SOLUTION: 1948
+REQUIRES: none
+REWARD: Heart-Shaped Key
+SUCCESS: The four wheels click to 1948 and the padlock springs open. Under a yellowed wedding veil lies a tiny silver key shaped like a heart, and a note in Grandmother's handwriting: "The music box sleeps until the right animal wakes it."
+HINT 1: The photograph has writing on the back. Is there a year in it?
+HINT 2: The padlock has four wheels, and a year has four digits.
+HINT 3: The year is 1948. Set the wheels to 1948.
+WRONG: The wheels spin, but the padlock stays shut. That is not the year.
+
+PUZZLE ID: p2
+TITLE: The Sleeping Music Box
+DESCRIPTION: The heart-shaped key winds the music box on the shelf, and its lid lifts to show three little animal buttons: a fox, an owl and a rabbit. A card inside the lid reads: "I am awake all night. I am wise and I fly without a sound. My eyes are as round as the moon. Press me."
+SOLUTION: owl | the owl | press the owl
+REQUIRES: p1
+REWARD: Silver Locket
+SUCCESS: You press the owl button and the music box plays a soft lullaby. A hidden drawer slides open, and inside lies a silver locket holding a folded note: "The way down is the sum of my three ribbons."
+HINT 1: Which of the three animals is awake at night and flies silently?
+HINT 2: Only one of the three animals is a bird.
+HINT 3: It is the owl. Press the owl button.
+WRONG: You press that button, but the music box stays silent.
+
+PUZZLE ID: p3
+TITLE: The Ribbon Lock
+DESCRIPTION: The trapdoor latch is held by a small brass lock with a two-digit dial. In the corner, the dressmaker's dummy wears three ribbons: a red one stitched with the number 3, a blue one stitched with the number 5, and a green one stitched with the number 7.
+SOLUTION: 15 | fifteen
+REQUIRES: p2
+FINAL: yes
+REWARD: Trapdoor Key
+SUCCESS: The dial clicks to 15 and the trapdoor swings open. Warm light and the smell of Grandmother's baking drift up the ladder. You are home.
+HINT 1: The note in the locket says the way down is a sum. What could you add up?
+HINT 2: Add together the numbers stitched on the three ribbons.
+HINT 3: 3 plus 5 plus 7 is 15. Set the dial to 15.
+WRONG: The dial turns, but the latch will not move. That is not the sum.

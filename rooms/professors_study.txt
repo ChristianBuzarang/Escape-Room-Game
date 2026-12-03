@@ -8,6 +8,9 @@ You can write this in Word/Google Docs and export it as a PDF.
 
 ROOM NAME: The Professor's Study
 
+DIFFICULTY: Easy
+THEME: study
+
 INTRO: The door slams shut behind you and the lock clicks. You are trapped in the dusty study of Professor Ashgrove, who vanished years ago. Candlelight flickers over towering bookshelves, a heavy oak desk, and three framed paintings. Somewhere in this room is the key to the exit.
 
 QUICK ACTIONS: Look around | Examine the bookshelf | Check the oak desk

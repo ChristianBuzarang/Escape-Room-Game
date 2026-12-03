@@ -47,7 +47,9 @@ SWASH_SVG = """
 </svg>
 """
 
-def render_header(stages: list[str], stage: int, case_no: str = "No. 47-1927", just_solved: bool = False) -> None:
+def render_header(stages: list[str], stage: int, case_no: str = "No. 47-1927", just_solved: bool = False,
+                  room_name: str = "", difficulty: str = "", theme: str = "study") -> None:
+    """room_name / difficulty replace the case number in the small line above the title."""
     tabs = []
     for i, name in enumerate(stages):
         if i < stage:
@@ -62,13 +64,16 @@ def render_header(stages: list[str], stage: int, case_no: str = "No. 47-1927", j
             f'<div class="ls-tab {cls}"><span class="n">{["I","II","III","IV","V","VI"][i]}</span>'
             f'{html.escape(name)}<span class="ic">{ic}</span></div>'
         )
+    kicker = (f"{html.escape(room_name)} &nbsp;·&nbsp; {html.escape(difficulty)}" if room_name
+              else f"Case {case_no} &nbsp;·&nbsp; An Escape Mystery")
+    light = LIGHT_NOUN.get(theme, "candle")
     _html(f"""
     <div class="ls-header">
       <div class="ls-emblem" title="Sealed">{icon("keyhole")}</div>
-      <div class="ls-kicker">Case {case_no} &nbsp;·&nbsp; An Escape Mystery</div>
+      <div class="ls-kicker">{kicker}</div>
       <h1 id="escape-room" class="ls-title">Escape Room</h1>
       {SWASH_SVG}
-      <div class="ls-sub">The door has clicked shut behind you. Escape before the last candle burns out.</div>
+      <div class="ls-sub">The door has clicked shut behind you. Escape before the last {light} burns out.</div>
     </div>
     <div class="ls-tabs">{''.join(tabs)}</div>
     """)
@@ -245,41 +250,17 @@ def _sync_theme() -> None:
     st.query_params["theme"] = "dark" if st.session_state.get("dark_mode") else "light"
 
 
-def render_sidebar(
-    game: dict,
-    stages: list[str],
-    on_hint,
-    on_restart,
-    max_slots: int = 6,
-    rooms: list[dict] | None = None,
-    selected_room: str | None = None,
-    on_room_change=None,
-) -> None:
+def render_sidebar(game: dict, stages: list[str], on_hint, on_restart, on_rooms=None, max_slots: int = 6) -> None:
     with st.sidebar:
-        _html("""
+        room_line = (f'<div class="kit-room">{html.escape(game["room_name"])}'
+                     f' <span class="d">· {html.escape(game["difficulty"])}</span></div>'
+                     if game.get("room_name") else "")
+        _html(f"""
         <div class="kit-head">
           <div class="s">Property of the Investigator</div>
           <div class="t">Investigator’s Kit</div>
+          {room_line}
         </div>""")
-
-        if rooms:
-            labels = {r["path"]: r["label"] for r in rooms}
-            options = [r["path"] for r in rooms]
-            if selected_room and selected_room not in labels:
-                options.insert(0, selected_room)
-                labels[selected_room] = game.get("room") or "Custom Room"
-            idx = options.index(selected_room) if selected_room in options else 0
-            with st.container(key="room_picker"):
-                st.selectbox(
-                    "Room",
-                    options=options,
-                    index=idx,
-                    format_func=lambda p: labels.get(p, p),
-                    key="room_select",
-                    on_change=on_room_change,
-                    label_visibility="collapsed",
-                )
-            _html('<div class="kit-rule"></div>')
 
         # Turns remaining
         left, total = game["turns_left"], game["max_turns"]
@@ -342,6 +323,9 @@ def render_sidebar(
         with st.container(key="hint_zone"):
             st.button("Ask for a Hint", on_click=on_hint, disabled=not playing or tier_used >= 3, key="hint_btn", use_container_width=True)
         _html(f'<div class="hint-meta">Next: {TIER_NAMES[next_tier] if tier_used < 3 else "No hints left for this lock"} {_pips(tier_used)}</div>')
+        cost = game.get("hint_cost", 0)
+        if cost and playing:
+            _html(f'<div class="hint-meta">Each hint burns {cost} extra turn{"s" if cost != 1 else ""} in this room.</div>')
 
         st.write("")
         with st.container(key="guide"):
@@ -367,6 +351,13 @@ def render_sidebar(
             with st.popover("Restart the Room", use_container_width=True):
                 _html('<div class="field-guide">Relight every candle and lock the door again? All progress will be lost.</div>')
                 st.button("Yes, start over", on_click=on_restart, key="restart_confirm", use_container_width=True)
+
+        if on_rooms:
+            st.write("")
+            with st.container(key="rooms_zone"):
+                with st.popover("Choose Another Room", use_container_width=True):
+                    _html('<div class="field-guide">Leave this room and pick a different one? Your progress in this room will be lost.</div>')
+                    st.button("Yes, show me the rooms", on_click=on_rooms, key="rooms_confirm", use_container_width=True)
 
 
 CLUE_KINDS = {  # kind -> (stamp label, icon)

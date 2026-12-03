@@ -1,21 +1,44 @@
 """Per-room look and feel.
 
-theme_for() decides which "sound + scene pack" a room uses ("study" or "ship") from its name.
-scene_css() returns the CSS for that room's background art: a slow parallax drift and a
-flickering light. Everything is drawn inline (SVG), so there are no extra image files.
-Add a new theme by adding a keyword list to _KEYWORDS, a scene to _SCENES and sounds in
-ui/escape_fx.js.
+A room picks its theme with the THEME line in its room file ("study", "ship", "attic", "lab",
+"workshop" or "tomb"). resolve_theme() reads that line and, for rooms without one (e.g. uploaded
+rooms), falls back to guessing from the room's name. scene_css() returns the CSS for the theme's
+background art: a slow parallax drift and a flickering light. Everything is drawn inline (SVG),
+so there are no extra image files.
+
+To add a theme: draw a scene in ui/scenes.py, add it to _SCENES below (plus ROOM_NOUN, LIGHT_NOUN
+and TAGLINE). The sound pack is shared: only "ship" has its own ambience and extra sounds in
+ui/escape_fx.js, every other theme uses the warm "study" sounds.
 """
 
 import base64
+
+from ui.scenes import attic_svg, lab_svg, tomb_svg, workshop_svg
 
 _KEYWORDS = {
     "ship": ("ship", "cabin", "captain", "gull", "vessel", "boat", "sea ", "harbor", "harbour", "galleon"),
 }
 
 # What the player is "inside", used in the defeat text.
-ROOM_NOUN = {"study": "study", "ship": "cabin"}
-LIGHT_NOUN = {"study": "candle", "ship": "lantern"}
+ROOM_NOUN = {"study": "study", "ship": "cabin", "attic": "attic", "lab": "laboratory",
+             "workshop": "workshop", "tomb": "tomb"}
+LIGHT_NOUN = {"study": "candle", "ship": "lantern", "attic": "bulb", "lab": "flame",
+              "workshop": "lamp", "tomb": "torch"}
+# One line under each room's name in the room picker.
+TAGLINE = {
+    "study": "Dusty shelves, a locked drawer and a professor who never came home.",
+    "ship": "A drifting ship, a swinging lantern and a captain nobody can find.",
+    "attic": "Moonlight, an old trunk and a music box that is waiting for you.",
+    "lab": "Glowing bottles, a bubbling cauldron and an alchemist's last experiment.",
+    "workshop": "Every clock has stopped. The clockmaker left the way out in their gears.",
+    "tomb": "Torchlight, hieroglyphs and a stone slab that will not open from inside.",
+}
+
+
+def resolve_theme(declared: str = "", *names: str) -> str:
+    """The room's THEME line if it names a known theme, otherwise a guess from its file / room name."""
+    d = (declared or "").strip().lower()
+    return d if d in ROOM_NOUN else theme_for(*names)
 
 
 def theme_for(*names: str) -> str:
@@ -95,7 +118,44 @@ _SHIP = _COMMON + """
 }
 """
 
-_SCENES = {"study": _STUDY, "ship": _SHIP}
+def _url(svg: str) -> str:
+    return "url('data:image/svg+xml;base64," + base64.b64encode(svg.encode("utf-8")).decode("ascii") + "')"
+
+
+def _scene(svg: str, glow: str, *, bright: float = 1.0, origin: str = "50% 0", anim: str = "lantern-sway 6s") -> str:
+    """Same recipe as the ship: the drawn scene replaces the study photo, plus a gently moving glow."""
+    return _COMMON + f"""
+[data-testid="stAppViewContainer"]::before{{
+  background-image:{_url(svg)} !important;
+  background-size:cover !important;
+  filter:brightness({bright}) saturate(.95) !important;
+  opacity:.95 !important;
+  animation:scene-drift 52s ease-in-out infinite alternate;
+}}
+.stApp::before{{
+  inset:0 !important; width:auto !important; height:auto !important;
+  background:{glow} !important;
+  transform-origin:{origin};
+  animation:{anim} ease-in-out infinite !important;
+}}
+"""
+
+
+_ATTIC = _scene(attic_svg(), """
+    radial-gradient(ellipse 34% 42% at 19% 12%, rgba(255,214,140,.16), transparent 70%),
+    linear-gradient(180deg, rgba(12,10,8,0) 45%, rgba(12,10,8,.45))""", bright=.95, origin="19% 0", anim="lantern-sway 7s")
+_LAB = _scene(lab_svg(), """
+    radial-gradient(ellipse 40% 42% at 20% 62%, rgba(109,255,176,.14), transparent 70%),
+    linear-gradient(180deg, rgba(5,10,10,0) 45%, rgba(5,10,10,.45))""", bright=.95, origin="20% 60%", anim="lantern-sway 4.5s")
+_WORKSHOP = _scene(workshop_svg(), """
+    radial-gradient(ellipse 36% 40% at 50% 12%, rgba(255,200,110,.18), transparent 70%),
+    linear-gradient(180deg, rgba(10,6,3,0) 45%, rgba(10,6,3,.45))""", bright=.95, origin="50% 0", anim="lantern-sway 6s")
+_TOMB = _scene(tomb_svg(), """
+    radial-gradient(ellipse 26% 40% at 16% 36%, rgba(255,160,70,.17), transparent 70%),
+    radial-gradient(ellipse 26% 40% at 84% 36%, rgba(255,160,70,.17), transparent 70%),
+    linear-gradient(180deg, rgba(10,6,2,0) 45%, rgba(10,6,2,.45))""", bright=.95, origin="50% 30%", anim="lantern-sway 3.8s")
+
+_SCENES = {"study": _STUDY, "ship": _SHIP, "attic": _ATTIC, "lab": _LAB, "workshop": _WORKSHOP, "tomb": _TOMB}
 
 
 def scene_css(theme: str) -> str:
