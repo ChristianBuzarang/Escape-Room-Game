@@ -35,7 +35,6 @@ Escape-Room-Game/
 │   ├── clockmakers_workshop.txt   # Hard
 │   └── pharaohs_tomb.txt     # Hard
 ├── ui/
-│   ├── audio.py            # Audio engine controls and playback
 │   ├── components.py       # Sidebar, header, messages, and FX components
 │   ├── icons.py            # UI icons
 │   └── styles.py           # Custom CSS styling
