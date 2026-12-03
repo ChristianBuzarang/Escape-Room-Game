@@ -10,7 +10,7 @@ import re
 
 import streamlit as st
 
-from ui.components import _html, _pips, _sync_theme
+from ui.components import _html, _pips
 from ui.icons import icon
 from ui.styles import _mask_icon
 from ui.themes import TAGLINE, resolve_theme
@@ -106,10 +106,6 @@ def render_lobby_sidebar() -> None:
                 <b>Hard</b> rooms give you the fewest, and every hint burns an extra turn.<br><br>
                 Escape a room, then come back here to pick another.
                 </div>""")
-        st.write("")
-        with st.container(key="theme_zone"):
-            st.toggle("Dark Mode", key="dark_mode", on_change=_sync_theme,
-                      help="Dark scrolls and darker paper, easier on the eyes at night.")
 
 
 LOBBY_CSS = "<style>" + """
@@ -172,7 +168,7 @@ LOBBY_CSS = "<style>" + """
   background:linear-gradient(180deg,#3a2418,#24150d); color:var(--parchment); border:1px solid rgba(201,162,74,.55);}
 /* on the defeat screen the same button floats above the dark, just under "Strike a new match" */
 .stApp .st-key-lostrooms_zone{
-  position:fixed; left:50%; bottom:max(10px, calc(13vh - 64px)); transform:translateX(-50%); width:min(300px, 80vw); z-index:110;
+  position:fixed; left:50%; bottom:max(18px, calc(18vh - 56px)); transform:translateX(-50%); width:min(300px, 80vw); z-index:110;
   display:flex; flex-direction:column; align-items:center;
 }
 .stApp:has(.lo-overlay.play) .st-key-lostrooms_zone{animation:lo-reveal 1.2s ease-out 8.4s both;}

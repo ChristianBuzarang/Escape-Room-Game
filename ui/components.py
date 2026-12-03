@@ -343,19 +343,14 @@ def render_sidebar(game: dict, stages: list[str], on_hint, on_restart, on_rooms=
                 Soft music plays while you explore. The speaker button (top right) turns the sound on or off, and the sliders under it set the volume.
                 </div>""")
 
-        st.write("")
-        with st.container(key="theme_zone"):
-            st.toggle("Dark Mode", key="dark_mode", on_change=_sync_theme,
-                      help="Dark scrolls and darker paper, easier on the eyes at night.")
+        _html('<div class="kit-rule"></div>')
 
-        st.write("")
         with st.container(key="restart_zone"):
             with st.popover("Restart the Room", use_container_width=True):
                 _html('<div class="field-guide">Relight every candle and lock the door again? All progress will be lost.</div>')
                 st.button("Yes, start over", on_click=on_restart, key="restart_confirm", use_container_width=True)
 
         if on_rooms:
-            st.write("")
             with st.container(key="rooms_zone"):
                 with st.popover("Choose Another Room", use_container_width=True):
                     _html('<div class="field-guide">Leave this room and pick a different one? Your progress in this room will be lost.</div>')
