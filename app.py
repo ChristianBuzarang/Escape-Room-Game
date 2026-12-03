@@ -67,7 +67,7 @@ def go_to_lobby() -> None:
 
 pending = st.session_state.pop("pending_room", None)
 
-# The look of the page follows the room being (or about to be) played; the picker uses the study look.
+# The look of the page follows the room being (or about to be) played; the picker uses the default backdrop.
 if pending:
     _info = engine.room_info(pending)
     THEME = resolve_theme(_info["theme"], pending, _info["name"])
@@ -75,9 +75,23 @@ elif st.session_state.screen == "game":
     _g = st.session_state.game
     THEME = resolve_theme(_g["_room"].theme, _g["room_file"], _g["room_name"])
 else:
-    THEME = "study"
+    THEME = "default"
 inject_css(dark=st.session_state.dark_mode, theme=THEME)
 inject_lobby_css()
+
+
+def toggle_dark_mode() -> None:
+    st.session_state.dark_mode = not st.session_state.get("dark_mode", False)
+    st.query_params["theme"] = "dark" if st.session_state.dark_mode else "light"
+
+
+with st.container(key="theme_zone"):
+    st.button(
+        "Theme",
+        key="dark_mode_btn",
+        on_click=toggle_dark_mode,
+        help="Switch to light parchment" if st.session_state.dark_mode else "Switch to dark mode",
+    )
 
 if pending:
     with st.spinner("The Game Master is setting up the room"):
@@ -120,8 +134,9 @@ prompt = st.chat_input(
 )
 if prompt:
     was_playing = game["status"] == "playing"
-    with st.spinner("The Game Master dips the quill"):
-        submit_action(prompt)
+    with st.container(key="gm_spinner"):
+        with st.spinner("The Game Master dips the quill"):
+            submit_action(prompt)
     if was_playing and game["status"] != "playing":
         st.rerun()  # re-render so the chat input disables on game end
 
