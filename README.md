@@ -204,3 +204,7 @@ Rules (the loader reports every problem with a clear message):
 - Music (`static/escape_bgm.mp3`): _add title, author, licence and link_
 - Background and favicon (`assets/`): _add source and licence_
 - Built with Streamlit, ChromaDB, pypdf and the OpenAI Python SDK.
+
+## Prototype Demo
+
+- Try it here: https://escape-room.streamlit.app/
