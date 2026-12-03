@@ -728,6 +728,7 @@
   /* ───────────────────────── one turn ───────────────────────── */
   var seen = {}, tenActive = false;
   ESC.run = function (plan) {
+    syncChatAnchor();
     finishAll();
     stopScribble();
     if (waitCancel) { waitCancel(); waitCancel = null; }
@@ -822,10 +823,12 @@
   /* ───────────────────────── mute button + its CSS ───────────────────────── */
   var ICON_ON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4z" fill="currentColor" fill-opacity=".25"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6"/><path d="M18 6.5a8 8 0 0 1 0 11"/></svg>';
   var ICON_OFF = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4z" fill="currentColor" fill-opacity=".25"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>';
+  var ICON_MOON = '<svg viewBox="0 0 32 32" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M24.5 20.2A11 11 0 0 1 11.8 7.5a11 11 0 1 0 12.7 12.7z"/><path d="M23.5 5v4.4M21.3 7.2h4.4" stroke-width="1.4"/></svg>';
+  var ICON_SUN = '<svg viewBox="0 0 32 32" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="16" r="5.5"/><path d="M16 3.5v3M16 25.5v3M3.5 16h3M25.5 16h3M7.2 7.2l2.1 2.1M22.7 22.7l2.1 2.1M24.8 7.2l-2.1 2.1M9.3 22.7l-2.1 2.1"/></svg>';
 
   var CSS = '' +
     '.msg-body[data-tw][data-twwait]{opacity:0 !important;animation:none !important;}' +
-    '#esc-begin{position:fixed;left:50%;bottom:6.5rem;transform:translateX(-50%);z-index:1001;padding:.55rem 1.1rem;border-radius:999px;' +
+    '#esc-begin{position:fixed;left:50%;bottom:8.5rem;transform:translateX(-50%);z-index:1001;padding:.55rem 1.1rem;border-radius:999px;' +
     'background:rgba(30,20,12,.88);color:#f0d58a;border:1px solid rgba(201,162,74,.7);font:italic 1rem Georgia,serif;letter-spacing:.02em;' +
     'box-shadow:0 6px 20px rgba(0,0,0,.45);pointer-events:none;animation:esc-begin-pulse 1.8s ease-in-out infinite;}' +
     '@keyframes esc-begin-pulse{0%,100%{opacity:.75}50%{opacity:1}}' +
@@ -837,11 +840,12 @@
     '#esc-sound-toggle:active{transform:scale(.94);}' +
     '#esc-sound-toggle.off{filter:grayscale(.85) brightness(.7);}' +
     '#esc-sound-toggle.err{box-shadow:0 0 0 3px #c0392b,0 3px 10px rgba(0,0,0,.55);}' +
-    '#esc-vol-toggle{position:fixed;top:calc(3.6rem + 46px);right:1.45rem;z-index:1001;width:30px;height:30px;border-radius:50%;' +
+    '#esc-theme-toggle{position:fixed;top:calc(3.6rem + 50px);right:1.22rem;z-index:1001;width:36px;height:36px;border-radius:50%;' +
     'display:grid;place-items:center;cursor:pointer;color:#e6c870;border:1px solid #7a5a1c;background:#2b1810;padding:0;' +
     'box-shadow:0 2px 8px rgba(0,0,0,.5);transition:transform .15s,filter .15s;}' +
-    '#esc-vol-toggle:hover{transform:scale(1.1);filter:brightness(1.2);}' +
-    '#esc-vol{position:fixed;top:calc(3.6rem + 46px);right:3.6rem;z-index:1001;width:210px;padding:.7rem .9rem .8rem;border-radius:10px;' +
+    '#esc-theme-toggle:hover{transform:scale(1.1);filter:brightness(1.18);border-color:#f0d58a;}' +
+    '#esc-theme-toggle:active{transform:scale(.94);}' +
+    '#esc-vol{position:fixed;top:3.6rem;right:4.1rem;z-index:1001;width:210px;padding:.7rem .9rem .8rem;border-radius:10px;' +
     'background:#2b1810;color:#efe3c8;border:1px solid #7a5a1c;box-shadow:0 8px 24px rgba(0,0,0,.6);font:13px/1.3 Georgia,serif;' +
     'opacity:0;transform:translateY(-6px);pointer-events:none;transition:opacity .18s,transform .18s;}' +
     '#esc-vol.open{opacity:1;transform:none;pointer-events:auto;}' +
@@ -891,12 +895,53 @@
   });
   D.body.appendChild(btn);
 
-  // volume panel: Music / Effects / Ambience sliders, remembered between visits
+  function syncChatAnchor() {
+    var ci = D.querySelector('[data-testid="stChatInput"]');
+    if (!ci) return;
+    var r = ci.getBoundingClientRect();
+    if (r.width > 0) {
+      D.documentElement.style.setProperty('--esc-chat-left', Math.round(r.left) + 'px');
+      D.documentElement.style.setProperty('--esc-chat-top-from-bottom', Math.round(W.innerHeight - r.top) + 'px');
+    }
+  }
+  syncChatAnchor();
+  W.addEventListener('resize', syncChatAnchor);
+  D.addEventListener('transitionend', syncChatAnchor, true);
+  var chatRO = null;
+  if (W.ResizeObserver) {
+    chatRO = new W.ResizeObserver(syncChatAnchor);
+    ['[data-testid="stMain"]', '[data-testid="stChatInput"]'].forEach(function (sel) {
+      var el = D.querySelector(sel);
+      if (el) chatRO.observe(el);
+    });
+  }
+
+  var oldTheme = D.getElementById('esc-theme-toggle');
+  if (oldTheme && oldTheme.parentNode) oldTheme.parentNode.removeChild(oldTheme);
+  var themeBtn = D.createElement('button');
+  themeBtn.id = 'esc-theme-toggle';
+  themeBtn.type = 'button';
+  function isDark() { return W.getComputedStyle(D.documentElement).getPropertyValue('--esc-dark').trim() === '1'; }
+  function paintThemeBtn() {
+    var dark = isDark();
+    themeBtn.innerHTML = dark ? ICON_SUN : ICON_MOON;
+    var label = dark ? 'Switch to light parchment' : 'Switch to dark mode';
+    themeBtn.title = label; themeBtn.setAttribute('aria-label', label);
+  }
+  paintThemeBtn();
+  themeBtn.addEventListener('click', function () {
+    unlock();
+    play('lamp');
+    var real = D.querySelector('.st-key-theme_zone button');
+    if (real) real.click();
+    themeBtn.innerHTML = isDark() ? ICON_MOON : ICON_SUN;
+    W.setTimeout(paintThemeBtn, 250);
+    W.setTimeout(paintThemeBtn, 700);
+  });
+  D.body.appendChild(themeBtn);
+
+  // volume panel: Music / Effects / Ambience sliders, remembered between visits (shown on hover over sound button)
   ['esc-vol-toggle', 'esc-vol'].forEach(function (id) { var o = D.getElementById(id); if (o && o.parentNode) o.parentNode.removeChild(o); });
-  var volBtn = D.createElement('button');
-  volBtn.id = 'esc-vol-toggle'; volBtn.type = 'button';
-  volBtn.title = 'Volume'; volBtn.setAttribute('aria-label', 'Volume sliders');
-  volBtn.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>';
   var panel = D.createElement('div');
   panel.id = 'esc-vol';
   panel.innerHTML = '<label>Music <span id="esc-vol-mus-v"></span></label><input id="esc-vol-mus" type="range" min="0" max="100" aria-label="Music volume">' +
@@ -933,12 +978,10 @@
   syncSliders();
   var panelTimer = 0;
   function openPanel(on) { W.clearTimeout(panelTimer); panel.classList.toggle('open', on); }
-  volBtn.addEventListener('click', function () { openPanel(!panel.classList.contains('open')); });
-  [btn, volBtn, panel].forEach(function (el) {
+  [btn, panel].forEach(function (el) {
     el.addEventListener('mouseenter', function () { openPanel(true); });
     el.addEventListener('mouseleave', function () { panelTimer = W.setTimeout(function () { openPanel(false); }, 700); });
   });
-  D.body.appendChild(volBtn);
   D.body.appendChild(panel);
 
   ESC.destroy = function () {
@@ -950,8 +993,11 @@
     D.removeEventListener('pointerdown', onPointer, true);
     D.removeEventListener('touchstart', onPointer, true);
     D.removeEventListener('click', onClick, true);
+    W.removeEventListener('resize', syncChatAnchor);
+    D.removeEventListener('transitionend', syncChatAnchor, true);
+    if (chatRO) chatRO.disconnect();
     if (btn.parentNode) btn.parentNode.removeChild(btn);
-    if (volBtn.parentNode) volBtn.parentNode.removeChild(volBtn);
+    if (themeBtn.parentNode) themeBtn.parentNode.removeChild(themeBtn);
     if (panel.parentNode) panel.parentNode.removeChild(panel);
     if (styleEl.parentNode) styleEl.parentNode.removeChild(styleEl);
   };

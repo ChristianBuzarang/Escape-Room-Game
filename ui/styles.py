@@ -12,20 +12,10 @@ CSS hooks used:
   * st.container(key="...")  ->  .st-key-<key> classes (Streamlit >= 1.42)
 """
 
-import base64
-from pathlib import Path
-
 import streamlit as st
 
 from ui.icons import icon_mask_url
 from ui.themes import scene_css
-
-_BG_PATH = Path(__file__).resolve().parent.parent / "assets" / "study_bg.jpg"
-_BG_URL = (
-    f"url('data:image/jpeg;base64,{base64.b64encode(_BG_PATH.read_bytes()).decode('ascii')}')"
-    if _BG_PATH.exists()
-    else "none"
-)
 
 # Tiny inline SVG noise texture (works offline, no image files needed)
 _NOISE = (
@@ -73,10 +63,9 @@ CSS = """
     repeating-linear-gradient(92deg, rgba(255,255,255,.012) 0 2px, transparent 2px 9px);
   color:var(--text);
 }
-/* blurred, sepia-toned study room photo blended behind the UI */
+/* blurred, sepia-toned room photo blended behind the UI (image set per-room in ui/themes.py) */
 [data-testid="stAppViewContainer"]::before{
   content:""; position:fixed; inset:-8px; pointer-events:none; z-index:0;
-  background-image:""" + _BG_URL + """;
   background-position:center; background-size:cover; background-repeat:no-repeat;
   filter:blur(2px) sepia(.35) brightness(.58) contrast(1.06) saturate(.82);
   transform:scale(1.02);
@@ -333,7 +322,7 @@ html, body, .stApp, .stMarkdown, p, li{font-family:var(--f-body);}
 .lo-overlay{position:fixed; inset:0; z-index:100; pointer-events:none;}
 .lo-dark{position:absolute; inset:0;
   background:radial-gradient(ellipse 50% 40% at 50% 42%, rgba(18,9,5,.9), rgba(3,2,1,.975) 70%);}
-.lo-stage{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1.4rem; padding:0 16px 16vh;}
+.lo-stage{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1.4rem; padding:0 16px 27vh;}
 
 .lo-candle{position:relative; width:140px; height:230px;}
 .lo-dish{position:absolute; bottom:0; left:50%; width:110px; height:20px; margin-left:-55px; border-radius:50%;
@@ -370,7 +359,7 @@ html, body, .stApp, .stMarkdown, p, li{font-family:var(--f-body);}
 
 /* relight button floats above the dark */
 .stApp .st-key-relight_zone{
-  position:fixed; left:50%; bottom:13vh; transform:translateX(-50%); width:min(300px, 80vw); z-index:110;
+  position:fixed; left:50%; bottom:18vh; transform:translateX(-50%); width:min(300px, 80vw); z-index:110;
   display:flex; flex-direction:column; align-items:center;
 }
 .stApp .st-key-relight_zone > div,
@@ -399,7 +388,7 @@ html, body, .stApp, .stMarkdown, p, li{font-family:var(--f-body);}
 .stApp:has(.lo-overlay:not(.play))::before{opacity:0; animation:none;}
 
 /* ── the sequence (3.5s reading delay before lights-out begins) ── */
-.lo-overlay.play{animation:lo-show 0.01s linear 3.5s both;}
+.lo-overlay.play{animation:lo-show 1.2s ease-out 3.5s both;}
 .lo-overlay.play .lo-dark{animation:lo-dark 2.9s ease-in 3.5s both;}
 .lo-overlay.play .lo-flame{animation:lo-flame 2.5s ease-in 3.5s both;}
 .lo-overlay.play .lo-halo{animation:lo-halo 2.5s ease-in 3.5s both;}
@@ -458,15 +447,19 @@ html, body, .stApp, .stMarkdown, p, li{font-family:var(--f-body);}
 .stButton > button:active{transform:translateY(2px); box-shadow:0 1px 0 #4a3412, 0 3px 8px rgba(0,0,0,.45);}
 .stButton > button:disabled{filter:grayscale(.7) brightness(.6); cursor:not-allowed;}
 
-/* quick action tokens above the input */
+/* quick action tokens above the input (same width as chatbox) */
+.st-key-quick_actions{margin:0;}
+.st-key-quick_actions [data-testid="stHorizontalBlock"]{justify-content:space-between !important; gap:.55rem !important; flex-wrap:wrap;}
+.st-key-quick_actions [data-testid="stColumn"]{flex:0 1 auto !important; width:auto !important; min-width:0 !important;}
 .st-key-quick_actions .stButton > button{
+  width:auto; padding:.3rem 1.05rem;
   background:linear-gradient(180deg,#3a2418,#24150d); color:var(--parchment);
   border:1px solid rgba(201,162,74,.45); border-radius:999px; box-shadow:0 3px 10px rgba(0,0,0,.4);
-  font-family:var(--f-type); font-size:.85rem; padding:.25rem .5rem; min-height:0;
+  font-family:var(--f-type); font-size:.85rem; min-height:0;
 }
-.st-key-quick_actions .stButton > button p{font-family:var(--f-type); font-size:.85rem;}
+.st-key-quick_actions .stButton > button p{font-family:var(--f-type); font-size:.85rem; white-space:nowrap;}
 .st-key-quick_actions .stButton > button:hover{border-color:var(--brass-hi); color:var(--brass-hi);}
-.qa-label{font-family:var(--f-label); color:var(--muted); font-size:.85rem; letter-spacing:.06em; margin-bottom:.45rem;}
+.qa-label{font-family:var(--f-label); color:var(--muted); font-size:.85rem; letter-spacing:.06em; margin-bottom:.45rem; text-align:left;}
 
 /* ───────────────────────── Chat input ───────────────────────── */
 [data-testid="stBottom"] > div, [data-testid="stBottomBlockContainer"]{background:linear-gradient(180deg, transparent, rgba(10,6,5,.92) 40%);}
@@ -914,12 +907,25 @@ FX_CSS = """<style>
 
 
 
-# ── Dark Mode switch label (both modes) ──
+# ── Dark Mode: hidden native trigger (driven by #esc-theme-toggle in escape_fx.js) + spinner above chatbox ──
 THEME_CSS = "<style>" + """
-.st-key-theme_zone label p, .st-key-theme_zone [data-testid="stWidgetLabel"] p{
-  font-family:var(--f-label); font-size:1.05rem; letter-spacing:.05em; color:var(--parchment);
+.stApp .st-key-theme_zone{
+  position:fixed; left:-9999px; top:0; width:1px; height:1px; opacity:0; pointer-events:none; overflow:hidden;
 }
-""" + "</style>"
+.stApp:has(.st-key-gm_spinner [data-testid="stSpinner"]) [data-testid="stMainBlockContainer"],
+.stApp:has(.st-key-gm_spinner [data-testid="stSpinner"]) [data-testid="stMain"] .block-container{z-index:auto;}
+.stApp .st-key-gm_spinner{
+  position:fixed;
+  left:var(--esc-chat-left, 50%);
+  bottom:calc(var(--esc-chat-top-from-bottom, 9.4rem) + 12px);
+  z-index:999; width:auto !important; pointer-events:none;
+  text-align:left;
+}
+.stApp .st-key-gm_spinner [data-testid="stSpinner"]{
+  background:transparent; border:none; box-shadow:none; padding:0;
+  text-shadow:0 2px 8px rgba(0,0,0,.85);
+}
+</style>"""
 
 # ── Dark Mode: the parchment turns to dark leather; only injected when the switch is on ──
 DARK_CSS = "<style>" + """
@@ -939,6 +945,7 @@ DARK_CSS = "<style>" + """
     linear-gradient(180deg, #251510, #150c08 70%, #0d0705);
 }
 .stApp .tw-caret{background:var(--brass-hi);}
+:root{--esc-dark:1;}
 
 /* Game Master scroll: dark leather with a gold double rule, cream lettering */
 .stApp .msg-gm{
